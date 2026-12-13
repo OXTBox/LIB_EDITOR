@@ -236,6 +236,18 @@ on menuPopPick pMenu, pItem
    Ig.MenuBar pMenu, pItem
 end menuPopPick
 
+-- a popup menu's text: white in OXT-Beyond, black in LiveCode (owner, 12 Dec 2026; its background is not ours).
+-- Asked just before every popup command, so a built app gets the colour of the engine it runs in.
+function Ig.MenuInk
+   local tErr
+   try
+      if the version contains "Beyond" then return "255,255,255"
+   catch tErr
+      -- the Python window has no "the version"
+   end try
+   return "0,0,0"
+end Ig.MenuInk
+
 -- without LIB_MENU: the same one popup button, made here the same way (plain colours, set on the
 -- template BEFORE create and on the button), filled for pTitle; its long id
 function Ig.PopFill pTitle, pText
@@ -243,8 +255,7 @@ function Ig.PopFill pTitle, pText
    if there is not a button "LIB_MENU_Popup" of this card then
       lock messages
       reset the templateButton
-      set the textColor of the templateButton to "0,0,0"
-      set the backgroundColor of the templateButton to "255,255,255"
+      set the foregroundColor of the templateButton to Ig.MenuInk()
       set the hiliteColor of the templateButton to "51,153,255"
       set the borderColor of the templateButton to "128,128,128"
       set the style of the templateButton to "menu"
@@ -258,8 +269,8 @@ function Ig.PopFill pTitle, pText
    set the style of tB to "menu"
    set the menuMode of tB to "popup"
    set the visible of tB to false
-   set the textColor of tB to "0,0,0"
-   set the backgroundColor of tB to "255,255,255"
+   set the foregroundColor of tB to Ig.MenuInk()
+   set the backgroundColor of tB to empty
    set the hiliteColor of tB to "51,153,255"
    set the borderColor of tB to "128,128,128"
    set the traversalOn of tB to false
