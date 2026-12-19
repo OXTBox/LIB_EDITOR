@@ -276,6 +276,88 @@ try
    send "mouseUp" to field "Ent.Reset_object" of tE
    put ck("again: gone; the effects stay", Config.Keys("object_T113") & "/" & T113.Fx() & "/" & (Config.Keys("effects_T113") is not empty), "/" & tWas & "/true") & return after tLog
    dispatch "Ent.TabPick" to tE with "Effects"
+   ---------------------------------------------------------------- a click on the game picks (tId at 0,0,200; tId2 at 40,0,300; a tree at -40,0,300)
+   dispatch "Ent.ListPick" to tE with 1
+   put Camera.WorldToScreen(0,0,200) into tA
+   dispatch "Player.PickAt" to tS with item 1 of tA, item 2 of tA
+   put ck("a click on the near rock: picked, its line lit", T113.Ed("who") & "/" & word 1 of line (the hilitedLine of field "Ent.List" of tE) of T113.Ed("list"), "object:" & tId & "/*") & return after tLog
+   put Camera.WorldToScreen(40,0,300) into tA
+   dispatch "Player.PickAt" to tS with item 1 of tA + 8, item 2 of tA
+   put ck("the rock on the right", T113.Ed("who"), "object:" & tId2) & return after tLog
+   put Camera.WorldToScreen(-40,0,300) into tA
+   dispatch "Player.PickAt" to tS with item 1 of tA - 8, item 2 of tA
+   put ck("the tree on the left: its kind unfolds", Entity.Get(char 8 to -1 of T113.Ed("who"), "mesh") & "/" & (T113.Ed("list") contains (char 8 to -1 of T113.Ed("who"))), "Tree/true") & return after tLog
+   put T113.Ed("who") into tWas2
+   dispatch "Player.PickAt" to tS with 3, 3
+   put ck("an empty place: said, the same one stays", T113.Ed("who") & "/" & the text of field "Ent.State" of tE, tWas2 & "/no object there") & return after tLog
+   -- the camera stands at z 600 and looks to -z: one further on in the same line, one behind the camera
+   put Entity.Spawn("Tree",0,0,900,"orange") into tWas2
+   put Entity.Spawn("Tree",0,0,0,"orange") into tNew
+   put Camera.WorldToScreen(0,0,200) into tA
+   put Scene.ObjectsAt(item 1 of tA, item 2 of tA) into tN
+   put ck("two in a line: the nearer first", line 1 of tN & "/" & (tNew is among the lines of tN), tId & "/true") & return after tLog
+   put ck("none from behind the camera", tWas2 is among the lines of tN, false) & return after tLog
+   Entity.Kill tWas2
+   dispatch "Player.PickAt" to tS with item 1 of tA, item 2 of tA
+   put T113.Ed("who") into tWas2
+   dispatch "Player.PickAt" to tS with item 1 of tA + 2, item 2 of tA
+   put ck("the same place again: the next one behind", tWas2 & "/" & T113.Ed("who"), "object:" & tId & "/object:" & line 2 of tN) & return after tLog
+   repeat (the number of lines of tN) - 1 times
+      dispatch "Player.PickAt" to tS with item 1 of tA, item 2 of tA
+   end repeat
+   put ck("after the last: the first again", T113.Ed("who"), "object:" & tId) & return after tLog
+   Entity.SetGraphic tId, "visible", false
+   put ck("one that is not shown is not picked", tId is among the lines of Scene.ObjectsAt(item 1 of tA, item 2 of tA), false) & return after tLog
+   Entity.SetGraphic tId, "visible", empty
+   Entity.Kill tNew
+   Mesh.Define "Slab", MeshBox(4000,2,4000)
+   put Entity.Spawn("Slab",0,60,350,"green") into tNew
+   put Scene.ObjectsAt(item 1 of tA, item 2 of tA + 20) into tN
+   put ck("a floor whose middle is nearer does not swallow the rock on it", line 1 of tN & "/" & (tNew is among the lines of tN), tId & "/true") & return after tLog
+   put ck("the floor beside the rocks: the floor", line 1 of Scene.ObjectsAt(60, 590), tNew) & return after tLog
+   Entity.Kill tNew
+   Mesh.Define "Hall", MeshBox(3000,3000,3000)
+   put Entity.Spawn("Hall",0,0,0,"green") into tNew
+   put Scene.ObjectsAt(item 1 of tA, item 2 of tA) into tN
+   put ck("a room one is in comes last", line 1 of tN & "/" & line -1 of tN, tId & "/" & tNew) & return after tLog
+   Entity.Kill tNew
+   -- a maze is one mesh round everything in it, and its front is nearer than they are
+   Mesh.Define "Maze", MeshBox(500,60,500)
+   put Entity.Spawn("Maze",0,0,200,"green") into tNew
+   put Scene.ObjectsAt(item 1 of tA, item 2 of tA) into tN
+   put ck("a rock in a maze seen from outside: the rock first", line 1 of tN & "/" & (tNew is among the lines of tN), tId & "/true") & return after tLog
+   Entity.Kill tNew
+   put empty into tNew
+   repeat with i = 1 to 60
+      put Entity.Spawn("Tree",-400,0,3000 + i,"orange") & return after tNew
+   end repeat
+   put Entity.Spawn("Tree",0,-60,200,"orange") into tN
+   put Camera.WorldToScreen(0,-60,200) into tA
+   set the vScroll of field "Ent.List" of tE to 0
+   dispatch "Player.PickAt" to tS with item 1 of tA, item 2 of tA
+   put ck("far down a long list: picked, scrolled to", T113.Ed("who") & "/" & (the vScroll of field "Ent.List" of tE > 0), "object:" & tN & "/true") & return after tLog
+   Entity.Kill tN
+   repeat for each line i in tNew
+      Entity.Kill i
+   end repeat
+   dispatch "Ent.Refresh" to tE
+   put ck("the picked one shot down: all objects", T113.Ed("who"), "all") & return after tLog
+   -- while it plays a click is the game's
+   put Camera.WorldToScreen(0,0,200) into tA
+   dispatch "Ent.PlayPick" to tE
+   dispatch "Player.PickAt" to tS with item 1 of tA, item 2 of tA
+   dispatch function "Player.PicksObjects" to tS
+   put ck("while it plays: no picking", the result & "/" & T113.Ed("who"), "false/all") & return after tLog
+   set the script of card 1 of stack "Play T113" to tGame & cr & "on Game.OnClick pX, pY, pButton" & cr & "set the uClicks of me to (the uClicks of me) & pButton" & cr & "end Game.OnClick" & cr
+   dispatch "mouseUp" to tS with 1
+   put ck("a click while it plays: the game's", the uClicks of tC, 1) & return after tLog
+   dispatch "Ent.PlayPick" to tE
+   dispatch "Player.StopTimer" to tS
+   dispatch function "Player.PicksObjects" to tS
+   put ck("still again: picking", the result, true) & return after tLog
+   dispatch "mouseUp" to tS with 1
+   put ck("a click while it stands still: not the game's", the uClicks of tC, 1) & return after tLog
+   dispatch "Player.Draw" to tS
    ---------------------------------------------------------------- play, and closing
    dispatch "Ent.PlayPick" to tE
    put ck("Play: the game plays", bPaused & "/" & the text of field "Ent.Play" of tE, "false/Hold still") & return after tLog
@@ -285,6 +367,8 @@ try
    put gSceneObjects into tObjs
    close stack "Entity_Editor"
    put ck("closed: gone, the pause screen is back, the same objects", (there is a stack "Entity_Editor" and the uOpen of stack "Entity_Editor") & "/" & Screens.MenuShown() & "/" & bPaused & "/" & (gSceneObjects is tObjs), "false/true/true/true") & return after tLog
+   dispatch function "Player.PicksObjects" to tS
+   put ck("the editor closed: no picking", the result, false) & return after tLog
    dispatch "rawKeyDown" to tC with 65307
    dispatch "Player.StopTimer" to tS
    ---------------------------------------------------------------- kept for the next start

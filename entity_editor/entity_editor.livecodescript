@@ -10,6 +10,7 @@
 ##
 ## SOURCE OF TRUTH: this file. The window is built by code each time (the Game Player's Player.EntityEditor does this):
 ##   create invisible stack "Entity_Editor"; set its script to this file; dispatch "Ent.Build" to it with <the player's long id>
+## A click on the game while it stands still comes here as Ent.PickFrom (the player's Player.PickAt).
 ## It is never "start using"d. It asks the player: Player.FxKinds, Player.FxObjects, Player.FxColor, Player.FxStyle,
 ## Player.FxPoints, Player.FxKeep, Player.FxReset, Player.GfxKeep, Player.GfxReset, Player.Redraw, Player.EditorPlay, Player.EntityEditorGone.
 ## The engine library is in this window's message path too and would take its opening for its own app's: the empty handlers below
@@ -36,6 +37,7 @@ local sOpen                   -- the kinds whose objects are listed: sOpen[kind]
 local sLines                  -- who each line of the list stands for
 local sSeen, sPreviewed       -- what the list / the preview was made from (nothing is redrawn without a change)
 local sTick, sFilling, sTab
+local sPickX, sPickY          -- where the game was last clicked (a click at the same place: the next object behind)
 local sTold                   -- until when a message stays in "Ent.State" (the milliseconds)
 
 -------------------------------------------------------------------- messages the engine must not get from this window
@@ -126,8 +128,8 @@ command Ent.Build pPlayer
    set the resizable of me to false
    set the width of me to 600
    set the height of me to 620
-   set the title of me to "FOR OWNER | Entities | pick one on the left, change it on the right"
-   dispatch "Users.TitleStack" with the short name of me, "Entities | pick one on the left, change it on the right"
+   set the title of me to "FOR OWNER | Entities | pick one on the left or in the game, change it on the right"
+   dispatch "Users.TitleStack" with the short name of me, "Entities | pick one on the left or in the game, change it on the right"
    set the backgroundColor of me to "0,0,0"
    set the foregroundColor of me to kText
    set the textFont of me to "Segoe UI"
@@ -1066,6 +1068,7 @@ end Ent.Round
 
 function Ent.HelpText
    return "The list: all objects, then each kind (its mesh). A click on a kind lists its objects, a second click folds them up again." & return & return & \
+         "Or click an object in the game while it stands still. The same place again: the next one there." & return & return & \
          "* before a name: something is set on it." & return & return & \
          "One object wins over its kind, a kind over all objects. WORDS, SHOTS and PARTICLES are on their own." & return & return & \
          "On, Off, or Not set: not set takes what its kind or all objects have." & return & return & \
@@ -1095,6 +1098,41 @@ on Ent.ListPick pLine
    put tWho into sWho
    Ent.Refresh
 end Ent.ListPick
+
+-- a click on the game while it stands still. pIds: the objects there, a line each, as Scene.ObjectsAt
+-- orders them. The same place again: the next one, after the last the first again
+on Ent.PickFrom pIds, pX, pY
+   local n, i, tSame
+   if pIds is empty then
+      Ent.Tell "no object there"
+      exit Ent.PickFrom
+   end if
+   put (sPickX is a number and abs(pX - sPickX) <= 6 and abs(pY - sPickY) <= 6) into tSame
+   put pX into sPickX
+   put pY into sPickY
+   put 1 into n
+   if tSame then
+      repeat with i = 1 to the number of lines of pIds - 1
+         if sWho is "object:" & line i of pIds then put i + 1 into n
+      end repeat
+   end if
+   put "object:" & line n of pIds into sWho
+   put true into sOpen[Entity.Get(line n of pIds, "mesh")]
+   Ent.Refresh
+   Ent.ScrollTo Ent.LineOf(sWho)
+   if the number of lines of pIds > 1 then Ent.Tell n && "of" && the number of lines of pIds & ", click again"
+end Ent.PickFrom
+
+-- the list's line in sight
+command Ent.ScrollTo pLine
+   local tHigh, tTop, tSees
+   put the effective textHeight of field "Ent.List" of me into tHigh
+   put (pLine - 1) * tHigh into tTop
+   put the height of field "Ent.List" of me - 8 into tSees
+   if tTop < the vScroll of field "Ent.List" of me or tTop + tHigh > the vScroll of field "Ent.List" of me + tSees then
+      set the vScroll of field "Ent.List" of me to max(0, round(tTop - tSees / 2))
+   end if
+end Ent.ScrollTo
 
 on Ent.TabPick pTab
    Ent.ShowTab pTab

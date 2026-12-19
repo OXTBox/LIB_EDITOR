@@ -6,6 +6,7 @@ Layout: the owner's `Entity_Property_Inspector_Template` (kept in `LIB_LLMOUT/Re
 
 | Open it | EFFECTS on the pause screen, or ... > Entities... |
 |---|---|
+| Pick | a line of the list, or a click on the object in the game while it stands still (19 Dec). The same place again: the next one there. A small thing comes before a much bigger one round or below it, else the nearest (`Scene.ObjectsAt`, for games too). While the game plays a click is the game's |
 | File | `entity_editor.livecodescript`: built by code each time, by the Game Player's `Player.EntityEditor` |
 | Effects | works: the six effects with every setting LiveCode has for them |
 | Object | works: the properties of the graphic it is drawn with (below) |
