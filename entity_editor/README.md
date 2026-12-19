@@ -34,20 +34,22 @@ Entity.SetGraphic "kind:Rock", "lineSize", 3
 Entity.SetGraphic "kind:Rock", "dashes", "8,4"      -- "none": a whole line
 Entity.SetGraphic tId, "label", "Big Rock"
 Entity.SetGraphic tId, "showName", true
-Entity.SetGraphic "all", "opaque", true
+Entity.SetGraphic "kind:Rock", "markerDrawn", true
+Entity.SetGraphic "kind:Rock", "markerShape", "diamond"
 ```
 
 | Property | In the game |
 |---|---|
 | name, points | made by the game: shown, locked |
 | label, showName | the label in the middle of the object, or its name when there is no label |
-| opaque | its outline filled in the background color: it hides what is further away. Also covers the lines of nearer objects that are not opaque; a hollow shape is filled as if wrapped |
+| opaque | **only from a script**, not in the window (the owner, 18 Dec: left out for now, objects of one color are drawn together): its outline filled in the background color: it hides what is further away. Also covers the lines of nearer objects that are not opaque; a hollow shape is filled as if wrapped |
 | visible | only hides it: it still moves and is still hit |
 | disabled | changes only how a shown name looks (seen in OXT-Beyond's engine; 9.6.3 shows no difference) |
 | antialiased | this one's own, over the Screen page's Antialias |
 | lineSize, dashes | all its lines |
 | startArrow, endArrow | one at the first and one at the last point of all its lines, not on every line |
-| markerDrawn, markerLineSize, markerFilled | a small square on every corner, in the line's color |
+| markerDrawn, markerLineSize, markerFilled | a marker on every corner, in the line's color; with lineSize 0 only the markers are left |
+| markerSize, markerShape | 2 to 200 pixels wide; square, diamond, triangle, circle, cross, or points of your own: `-1,0 0,-1 1,0` (or a line each, as xTalk's markerPoints). 0,0 is the corner, `/` or a blank line lifts the pen, each stroke is closed, at most 64 points |
 
 An x beside a property: it is set on this one itself; a click takes it off. Names, arrows and opaque give each object a graphic of its own.
 Script time a frame, 60 objects, no window: 12.7 ms with nothing set, about the same with line size, markers or names, about 22 ms with all

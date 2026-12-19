@@ -36,6 +36,19 @@ try
    put ck("the same again is no change", gEntityFxN, tN) & return after tLog
    Entity.SetGraphic tId, "label", "A'b c|d"
    put ck("another capital is", gEntityFxN, tN + 1) & return after tLog
+   ---- markers
+   Entity.SetGraphic tId, "markerSize", 999
+   Entity.SetGraphic tId, "markerShape", "Circle"
+   put ck("marker size in range, a shape's name", Entity.GetGraphic(tId, "markerSize") & "/" & Entity.GetGraphic(tId, "markerShape"), "200/circle") & return after tLog
+   Entity.SetGraphic tId, "markerShape", " 0,-4;4,4  -4,4.5 "
+   put ck("points of one's own", Entity.GetGraphic(tId, "markerShape"), "0,-4 4,4 -4,4.5") & return after tLog
+   put ck("every shape is as wide as it is asked to be", T.Wide("square",7) & T.Wide("diamond",7) & T.Wide("triangle",7) & T.Wide("circle",7) & T.Wide("cross",7) & T.Wide("-90,0 90,0",7), "777777") & return after tLog
+   Entity.SetGraphic tId, "markerShape", "1,2"
+   put ck("one point is no shape", the result contains "can't be", true) & return after tLog
+   Entity.SetGraphic tId, "markerShape", "0,0 0,0"
+   put ck("nor is a shape without a size", the result contains "can't be", true) & return after tLog
+   Entity.SetGraphic tId, "markerShape", "1,2 a,b"
+   put ck("nor are letters", (the result contains "can't be") & "/" & Entity.GetGraphic(tId, "markerShape"), "true/0,-4 4,4 -4,4.5") & return after tLog
    ---- why not
    Entity.SetGraphic "Rock_999", "lineSize", 2
    put ck("no such object", the result, "Entity.SetGraphic: no object Rock_999") & return after tLog
@@ -55,3 +68,15 @@ catch tErr
    put "FAIL threw: " & line 1 to 6 of tErr & return after tLog
 end try
 return tLog
+--HANDLERS--
+function T.Wide pShape, pSize
+   local tLine, tL, tR
+   put 0 into tL
+   put 0 into tR
+   repeat for each line tLine in Graphic.Marker(pShape, pSize)
+      if tLine is empty then next repeat
+      put min(tL, item 1 of tLine) into tL
+      put max(tR, item 1 of tLine) into tR
+   end repeat
+   return tR - tL
+end T.Wide

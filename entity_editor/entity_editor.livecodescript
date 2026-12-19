@@ -26,6 +26,7 @@ constant kDim = "150,140,170"
 constant kLit = "0,120,215"
 constant kGlowYellow = "255,255,128"
 constant kRows = "color,opacity,blendMode,filter,size,spread,distance,angle"
+constant kShapes = "square,diamond,triangle,circle,cross"
 constant kSwatches = "own,half,255;60;60,255;150;40,255;240;80,80;255;110,70;235;255,80;120;255,190;90;255,255;255;255,0;0;0"
 
 local sPlayer                 -- the long id of the game's window
@@ -209,11 +210,15 @@ command Ent.ObjectPage
    Ent.Label "Ent.ObWord_dashes", "190,326,268,348", "Dashes", kText, "right", "Object"
    Ent.Field "Ent.Ob_dashes", "274,326,354,348", "Object"
    Ent.Label "Ent.ObHint", "360,326,568,348", "drawn, not drawn: 8,4", kDim, "left", "Object"
-   Ent.Label "Ent.ObWord_points", "190,382,268,404", "Points", kText, "right", "Object"
-   Ent.Field "Ent.Ob_points", "274,382,592,444", "Object"
-   Ent.Label "Ent.ObWord_markerLineSize", "190,478,268,500", "Marker line", kText, "right", "Object"
-   Ent.Field "Ent.Ob_markerLineSize", "274,478,322,500", "Object"
-   repeat for each item tItem in "name,label,lineSize,dashes,points,markerLineSize"
+   Ent.Label "Ent.ObWord_points", "190,354,268,376", "Points", kText, "right", "Object"
+   Ent.Field "Ent.Ob_points", "274,354,592,400", "Object"
+   Ent.Label "Ent.ObWord_markerLineSize", "190,432,268,454", "Marker line", kText, "right", "Object"
+   Ent.Field "Ent.Ob_markerLineSize", "274,432,322,454", "Object"
+   Ent.Label "Ent.ObWord_markerSize", "190,460,268,482", "Marker size", kText, "right", "Object"
+   Ent.Field "Ent.Ob_markerSize", "274,460,322,482", "Object"
+   Ent.Label "Ent.ObWord_markerShape", "190,488,268,510", "Shape", kText, "right", "Object"
+   Ent.Field "Ent.Ob_markerShape", "404,488,568,510", "Object"
+   repeat for each item tItem in "name,label,lineSize,dashes,points,markerLineSize,markerSize,markerShape"
       put "Ent.Ob_" & tItem into tName
       set the autoTab of field tName to false
       if tItem is among the items of "name,points" then
@@ -232,17 +237,24 @@ command Ent.ObjectPage
    end repeat
    set the textSize of field "Ent.Ob_points" to 11
    set the vScrollbar of field "Ent.Ob_points" to true
-   repeat for each item tItem in "lineSize,markerLineSize"
-      Ent.Slider "Ent.ObSlider_" & tItem, "328," & the top of field ("Ent.Ob_" & tItem) & ",568," & the bottom of field ("Ent.Ob_" & tItem), 20, "Object", "Ent.ObSlide", "Ent.ObKeep", tItem
+   set the toolTip of field "Ent.Ob_markerShape" to "A name, or points of your own: -1,0 0,-1 1,0   ( / lifts the pen)"
+   -- the shapes there are, drawn; points of one's own go into the field beside them
+   put 274 into x
+   repeat for each item tItem in kShapes
+      Ent.ShapeButton tItem, x, 488
+      add 25 to x
    end repeat
-   repeat for each line tItem in "opaque 190 242" & return & "visible 326 242" & return & "disabled 462 242" & return & "showName 190 270" & return & "antialiased 326 270" & return & \
-         "startArrow 190 354" & return & "endArrow 326 354" & return & "markerDrawn 190 450" & return & "markerFilled 326 450"
+   repeat for each item tItem in "lineSize,markerLineSize,markerSize"
+      Ent.Slider "Ent.ObSlider_" & tItem, "328," & the top of field ("Ent.Ob_" & tItem) & ",568," & the bottom of field ("Ent.Ob_" & tItem), Ent.ObMost(tItem), "Object", "Ent.ObSlide", "Ent.ObKeep", tItem
+   end repeat
+   repeat for each line tItem in "visible 190 242" & return & "disabled 326 242" & return & "showName 462 242" & return & "antialiased 190 270" & return & "startArrow 326 270" & return & \
+         "endArrow 462 270" & return & "markerDrawn 190 404" & return & "markerFilled 326 404"
       Ent.Check word 1 of tItem, word 2 of tItem, word 3 of tItem
    end repeat
-   repeat for each item tItem in "label,lineSize,dashes,markerLineSize"
+   repeat for each item tItem in "label,lineSize,dashes,markerLineSize,markerSize,markerShape"
       Ent.Button "Ent.ObOff_" & tItem, "x", "574," & (the top of field ("Ent.Ob_" & tItem) + 2) & ",592," & (the bottom of field ("Ent.Ob_" & tItem) - 2), "Ent.ObOffPick", "Object"
    end repeat
-   repeat for each item tItem in Graphic.Names()
+   repeat for each item tItem in Ent.ObProps()
       set the topMargin of field ("Ent.ObOff_" & tItem) to 4
       set the toolTip of field ("Ent.ObOff_" & tItem) to "Set on this one: a click takes it off"
       set the visible of field ("Ent.ObOff_" & tItem) to false
@@ -251,6 +263,45 @@ command Ent.ObjectPage
    set the vScrollbar of field "Ent.Script_object" to true      -- a line for each property
    Ent.Button "Ent.Reset_object", "Reset all Object settings", "394,588,592,612", "Ent.ResetPick", "Object"
 end Ent.ObjectPage
+
+-- the properties with a control. Not opaque (the owner, 18 Dec: left out for now, objects of one color are drawn together in one
+-- graphic); Entity.SetGraphic still takes it
+function Ent.ObProps
+   local tP, tOut
+   set the itemDelimiter to comma
+   repeat for each item tP in Graphic.Names()
+      if tP is not "opaque" then put tP & comma after tOut
+   end repeat
+   return char 1 to -2 of tOut
+end Ent.ObProps
+
+-- the far end of a slider (a bigger number can be typed)
+function Ent.ObMost pProp
+   if pProp is "markerSize" then return 60
+   return 20
+end Ent.ObMost
+
+-- a marker shape to click: a small button with the shape drawn on it
+command Ent.ShapeButton pShape, pLeft, pTop
+   local tG, tDoes, tPts, tLine, tOut
+   Ent.Button "Ent.Shape_" & pShape, empty, pLeft & comma & pTop & comma & (pLeft + 22) & comma & (pTop + 22), "Ent.ShapePick", "Object"
+   set the toolTip of field ("Ent.Shape_" & pShape) to pShape
+   put "Ent.ShapeLine_" & pShape into tG
+   Ent.Template "graphic", kBack, "255,255,255"
+   create graphic tG in group "Ent.Page_Object"
+   reset the templateGraphic
+   set the style of graphic tG to "line"
+   set the antialiased of graphic tG to true
+   put "on mouseDown" & return & "end mouseDown" & return & "on mouseUp" & return & "   Ent.ShapePick " & quote & pShape & quote & return & "end mouseUp" into tDoes
+   set the script of graphic tG to tDoes
+   put Graphic.Marker(pShape, 10) into tPts
+   set the itemDelimiter to comma
+   repeat for each line tLine in tPts
+      if tLine is not empty then put (item 1 of tLine + pLeft + 11) & comma & (item 2 of tLine + pTop + 11) into tLine
+      put tLine & return after tOut
+   end repeat
+   set the points of graphic tG to tOut
+end Ent.ShapeButton
 
 -- a checkbox (drawn, so its tick shows on the dark page): a box, its tick, its word, and its x
 command Ent.Check pKey, pLeft, pTop
@@ -902,33 +953,29 @@ end Ent.NameShown
 
 -- the Object page: what counts for this one; an x where it is set on this one itself
 command Ent.ShowObject
-   local tP, tV, tOwn, tObject
-   put (sWho is not among the items of "words,shots,particles") into tObject
+   local tP, tV, tOwn
    put true into sFilling
    set the itemDelimiter to comma
    Ent.Say "Ent.Ob_name", Entity.ShownGraphic(sWho, "name")
-   repeat for each item tP in Graphic.Names()
+   repeat for each item tP in Ent.ObProps()
       put Entity.ShownGraphic(sWho, tP) into tV
       put (Entity.GetGraphic(sWho, tP) is not empty) into tOwn
       if the visible of field ("Ent.ObOff_" & tP) of me is not tOwn then set the visible of field ("Ent.ObOff_" & tP) of me to tOwn
       if there is a graphic ("Ent.ObTick_" & tP) of me then
          Ent.Lit "Ent.ObCheck_" & tP, tV
-         put (tV and (tObject or tP is not "opaque")) into tV
          if the visible of graphic ("Ent.ObTick_" & tP) of me is not tV then set the visible of graphic ("Ent.ObTick_" & tP) of me to tV
          next repeat
       end if
       Ent.SayExactly "Ent.Ob_" & tP, tV
       if there is a scrollbar ("Ent.ObSlider_" & tP) of me then
          lock messages
-         if round(the thumbPosition of scrollbar ("Ent.ObSlider_" & tP) of me) is not min(20, tV) then set the thumbPosition of scrollbar ("Ent.ObSlider_" & tP) of me to min(20, tV)
+         if round(the thumbPosition of scrollbar ("Ent.ObSlider_" & tP) of me) is not min(Ent.ObMost(tP), tV) then set the thumbPosition of scrollbar ("Ent.ObSlider_" & tP) of me to min(Ent.ObMost(tP), tV)
          unlock messages
       end if
    end repeat
-   -- only an object can be opaque
-   if the visible of field "Ent.ObCheck_opaque" of me is not tObject then
-      set the visible of field "Ent.ObCheck_opaque" of me to tObject
-      set the visible of field "Ent.ObWord_opaque" of me to tObject
-   end if
+   repeat for each item tP in kShapes
+      Ent.Lit "Ent.Shape_" & tP, (tP is Entity.ShownGraphic(sWho, "markerShape"))
+   end repeat
    Ent.ShowPoints
    put false into sFilling
    Ent.SayExactly "Ent.Script_object", Ent.ObjectLines()
@@ -1024,7 +1071,7 @@ function Ent.HelpText
          "On, Off, or Not set: not set takes what its kind or all objects have." & return & return & \
          "Everything is seen in the game at once and kept for this game. An object's own effects are kept by its id: in a game that makes its objects at random the same id may be another one next time." & return & return & \
          "The lines at the bottom are the same thing for the game's script: put them in Game.OnStart." & return & return & \
-         "Object: an x beside a property means it is set on this one; a click on the x takes it off. Visible only hides: the object still moves and is still hit. Disabled changes only how a shown name looks. Show name shows the label, or the name when there is none. Opaque hides what is further away, but also the lines of nearer objects that are not opaque." & return & return & \
+         "Object: an x beside a property means it is set on this one; a click on the x takes it off. Visible only hides: the object still moves and is still hit. Disabled changes only how a shown name looks. Show name shows the label, or the name when there is none. Markers show when Marker drawn is on; with Line size 0 only they are left. Marker shape takes a name or points of your own, such as -1,0 0,-1 1,0 (0,0 is the corner; / lifts the pen; each stroke is closed)." & return & return & \
          "Effects cost speed. Play shows it: the game window has its frames a second." & return & return & \
          "Escape closes this window."
 end Ent.HelpText
@@ -1128,6 +1175,11 @@ on Ent.CheckPick pProp
    Ent.ObChange pProp, not Entity.ShownGraphic(sWho, pProp)
    Ent.ObKeep pProp
 end Ent.CheckPick
+
+on Ent.ShapePick pShape
+   Ent.ObChange "markerShape", pShape
+   Ent.ObKeep "markerShape"
+end Ent.ShapePick
 
 on Ent.ObOffPick pProp
    Ent.ObChange pProp, empty

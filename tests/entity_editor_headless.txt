@@ -164,7 +164,7 @@ try
    dispatch "Ent.ListPick" to tE with 2
    if T113.Ed("who") is not "kind:Rock" then put "FAIL row 2 is " & T113.Ed("who") & return after tLog
    dispatch "Ent.TabPick" to tE with "Object"
-   put ck("Object: the name is the game's, locked; the standards", the text of field "Ent.Ob_name" of tE & "/" & the lockText of field "Ent.Ob_name" of tE & "/" & the lockText of field "Ent.Ob_points" of tE & "/" & the visible of graphic "Ent.ObTick_visible" of tE & "/" & the visible of graphic "Ent.ObTick_opaque" of tE & "/" & the text of field "Ent.Ob_lineSize" of tE & "/" & the text of field "Ent.Script_object" of tE, \
+   put ck("Object: the name is the game's, locked; the standards", the text of field "Ent.Ob_name" of tE & "/" & the lockText of field "Ent.Ob_name" of tE & "/" & the lockText of field "Ent.Ob_points" of tE & "/" & the visible of graphic "Ent.ObTick_visible" of tE & "/" & (there is a field "Ent.ObCheck_opaque" of tE) & "/" & the text of field "Ent.Ob_lineSize" of tE & "/" & the text of field "Ent.Script_object" of tE, \
          "Rock/true/true/true/false/1/-- nothing set here") & return after tLog
    put ck("its points on the screen", T113.Count(the text of field "Ent.Ob_points" of tE) > 4, true) & return after tLog
    put the points of graphic "VB_1" of tS into tNew
@@ -187,6 +187,17 @@ try
    put ck("markers (a polygon, in the line's color), disabled", T113.Look("markerDrawn") & "/" & T113.Look("markerFilled") & "/" & T113.Look("style") & "/" & T113.Look("disabled") & "/" & T113.Look("antialiased"), "true,true/true,true/polygon,polygon/true,true/false,false") & return after tLog
    send "scrollbarDrag 3" to scrollbar "Ent.ObSlider_markerLineSize" of tE
    put ck("the marker's line", T113.Look("markerLineSize"), "3,3") & return after tLog
+   put ck("a marker's standard shape and size", T113.Marker(), "-2,-2 2,-2 2,2 -2,2 -2,-2") & return after tLog
+   send "scrollbarDrag 10" to scrollbar "Ent.ObSlider_markerSize" of tE
+   send "mouseUp" to field "Ent.Shape_triangle" of tE
+   put ck("marker size, a shape clicked: drawn, its name in the field, kept", T113.Marker() & "/" & the text of field "Ent.Ob_markerShape" of tE & "/" & (the backgroundColor of field "Ent.Shape_triangle" of tE is not the backgroundColor of field "Ent.Shape_square" of tE) & "/" & Config.Get("object_T113", "kind:Rock|markerShape"), "0,-5 5,5 -5,5 0,-5/triangle/true/triangle") & return after tLog
+   dispatch "Ent.ObTyped" to tE with "markerShape", "-9,0" & return & "9,0" & return & return & "0,-9" & return & "0,9"
+   put ck("points of one's own, as xTalk has them: at the size, the pen lifted (xTalk closes each stroke itself)", T113.Marker() & "/" & the text of field "Ent.Ob_markerShape" of tE & "/" & Config.Get("object_T113", "kind:Rock|markerShape"), "-5,0 5,0 -5,0  0,-5 0,5 0,-5/-9,0 9,0 / 0,-9 0,9/-9,0 9,0 / 0,-9 0,9") & return after tLog
+   dispatch "Ent.ObTyped" to tE with "markerShape", "blob"
+   put ck("no shape: said, as it was", (the text of field "Ent.State" of tE contains "can't be") & "/" & the text of field "Ent.Ob_markerShape" of tE, "true/-9,0 9,0 / 0,-9 0,9") & return after tLog
+   send "mouseUp" to field "Ent.ObOff_markerShape" of tE
+   send "mouseUp" to field "Ent.ObOff_markerSize" of tE
+   put ck("both off: the standard again", T113.Marker(), "-2,-2 2,-2 2,2 -2,2 -2,-2") & return after tLog
    send "mouseUp" to field "Ent.ObOff_antialiased" of tE
    put ck("x: not set here any more, not kept", T113.Look("antialiased") & "/" & the visible of field "Ent.ObOff_antialiased" of tE & "/" & ("kind:Rock|antialiased" is among the lines of Config.Keys("object_T113")), "true,true/false/false") & return after tLog
    T113.Check tE, "showName"
@@ -204,29 +215,27 @@ try
    T113.Check tE, "visible"
    put ck("not visible: no rock drawn, trees are; still in the game; the preview shows it", T113.Look("lineSize") & "/" & (the points of graphic "VB_1" of tS is tNew) & "/" & Scene.Has(tId) & "/" & (the points of graphic "Ent.Preview" of tE is not empty), "/true/true/true") & return after tLog
    T113.Check tE, "visible"
-   ---- opaque: ordered, the HUD above
+   ---- opaque (a script only, not in the window): ordered, the HUD above
    HUD.Set "t", "HELLO", 10, 10, 12
    dispatch "Ent.ClearPick" to tE with "object"
    dispatch "Ent.ListPick" to tE with 1
-   T113.Check tE, "opaque"
+   Entity.SetGraphic "all", "opaque", true
+   dispatch "Player.Draw" to tS
    put T113.Solid() into tA
    put ck("opaque: filling below lines, the furthest first, the words on top, below the menu", tA, T113.Expect()) & return after tLog
    put ck("nothing of them left in the plain graphics", T113.Plain(), 0) & return after tLog
    -- rocks opaque, trees plain: every plain line lies below the solid ones
-   send "mouseUp" to field "Ent.ObOff_opaque" of tE
+   Entity.SetGraphic "all", "opaque", empty
    Entity.SetGraphic "kind:Rock", "opaque", true
    dispatch "Player.Draw" to tS
    put T113.Solid() into tA
    put ck("rocks opaque, trees plain: the plain ones below, the words above", (offset("p", tA) is 1) & "/" & (tA contains "Fp" or tA contains "Lp") & "/" & (tA ends with "LM"), "true/false/true") & return after tLog
    Entity.SetGraphic "kind:Rock", "opaque", empty
-   T113.Check tE, "opaque"
-   T113.Check tE, "opaque"
+   dispatch "Player.Draw" to tS
    put ck("not opaque: the solid graphics are empty, the plain ones back", T113.Count(T113.Points("VB_OP_")) & "/" & (T113.Plain() > 0), "0/true") & return after tLog
    HUD.Remove "t"
-   put ck("turned off is set too (over its kind's); the x takes it away", Entity.GetGraphic("all", "opaque"), false) & return after tLog
-   send "mouseUp" to field "Ent.ObOff_opaque" of tE
    dispatch "Ent.ListPick" to tE with (the number of lines of T113.Ed("list") - 2)
-   put ck("the words: no Opaque, no points", T113.Ed("who") & "/" & the visible of field "Ent.ObCheck_opaque" of tE & "/" & the text of field "Ent.Ob_points" of tE, "words/false/(no object)") & return after tLog
+   put ck("the words: no points", T113.Ed("who") & "/" & the text of field "Ent.Ob_points" of tE, "words/(no object)") & return after tLog
    ---- typed by the keyboard: the letters reach the field, past the engine in the message path
    dispatch "Ent.ListPick" to tE with 2
    set the defaultStack to "Entity_Editor"
@@ -486,3 +495,15 @@ function T113.Expect
    end repeat
    return tOut & "L" & "M"
 end T113.Expect
+-- the shape of the first marked graphic, its points with spaces between
+function T113.Marker
+   local i, tC, tOut
+   put the long id of card 1 of stack "Play T113" into tC
+   repeat with i = 1 to the number of graphics of tC
+      if not (the short name of graphic i of tC begins with "VB_FX_") or the points of graphic i of tC is empty or the markerDrawn of graphic i of tC is false then next repeat
+      put the markerPoints of graphic i of tC into tOut
+      replace return with space in tOut
+      return tOut
+   end repeat
+   return "no marker"
+end T113.Marker
