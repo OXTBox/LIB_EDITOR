@@ -1,0 +1,156 @@
+-- The shape calls (LIB_ig3d contract_calls, 19 Dec 2026): Entity.SetShape / GetShape / ClearShape on the real engine, no window.
+-- Run: python3 -I ~/projects/OXT-BEYOND/tests/oxt_headless.py --engine both ~/projects/LIB_EDITOR/tests/entity_shape_headless.txt
+local tP, tId, tId2, tOwn, tCar, tErr, tG, tN, tBad, tAll, tR, tS, tA, i, tHit, tTree
+global gNoMouse, gMeshCache, gEntityFxN, gV3DSkin
+put true into gNoMouse
+put $HOME & "/projects/" into tP
+start using stack (tP & "xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+create invisible stack "Play P"
+set the uScriptFile of stack "Play P" to tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_P.livecodescript"
+set the rect of stack "Play P" to "0,0,900,600"
+set the defaultStack to "Play P"
+try
+   Vibe.Begin "0,0,900,600"
+   Cull.SetDefault 0
+   Shape.Begin
+   Mesh.Define "Rock", Mesh.Box(40,40,40)
+   Mesh.Define "Tree", Mesh.Transform(Mesh.Pyramid(4,30,60), 0,0,0, 0,-30,0)
+   put Entity.Spawn("Rock",0,0,200,"orange") into tId
+   put Entity.Spawn("Tree",60,20,300,"green") into tId2
+   Render.BeginFrame
+   put RenderMeshPoints("Rock", tId) into tOwn
+   put RenderMeshPoints("Tree", tId2) into tTree
+   put P.Laser("Rock", tId) into tHit
+   put Mesh.Get("Rock") into tR
+   put ck("nothing set", Entity.GetShape("kind:Rock") & "/" & (tOwn is not empty) & "/" & (tHit is not empty), "/true/true") & return after tLog
+   ---------------------------------------------------------------- a made model
+   put gEntityFxN into tN
+   Entity.SetShape "kind:Rock", "gen:Vehicles/car"
+   put the result into tS
+   put RenderMeshPoints("Rock", tId) into tCar
+   put ck("a car: drawn, told, counted", tS & "/" & (tCar is not tOwn and tCar is not empty) & "/" & Entity.GetShape("kind:Rock") & "/" & (gEntityFxN - tN), "/true/gen:Vehicles/car/1") & return after tLog
+   put ck("only the car's 52 lines are drawn", gMeshCache["Rock"]["edgeCount"], 52) & return after tLog
+   put ck("the laser hits the same face of the box at the same place", word 1 to 2 of P.Laser("Rock", tId) && word 8 to -1 of P.Laser("Rock", tId), word 1 to 2 of tHit && word 8 to -1 of tHit) & return after tLog
+   put ck("picked by a click", Scene.ObjectsAt(450,300), tId) & return after tLog
+   put ck("the radius: the mesh's, the old one's, a new one's", (gMeshCache["Rock"]["radius"] is tR["radius"]) & "/" & (Entity.Get(tId,"radius") is tR["radius"]) & "/" & (Entity.Get(Entity.Spawn("Rock",0,0,-500,"red"),"radius") is tR["radius"]), "true/true/true") & return after tLog
+   put ck("inside the ball, and touching it", P.Reach("Rock"), "true") & return after tLog
+   put ck("the other kind is as it was", RenderMeshPoints("Tree", tId2) is tTree, true) & return after tLog
+   ---------------------------------------------------------------- the game defines again
+   Mesh.Define "Rock", Mesh.Box(80,80,80)
+   put ck("defined again, bigger: still a car, as big as the new one", gMeshCache["Rock"]["edgeCount"] & "/" & round(gMeshCache["Rock"]["radius"] / tR["radius"], 3) & "/" & P.Reach("Rock"), "52/2/true") & return after tLog
+   Mesh.Define "Rock", Mesh.Box(40,40,40)
+   put ck("and back: the same car", RenderMeshPoints("Rock", tId) is tCar, true) & return after tLog
+   Entity.SetShape "kind:Rock", "gen:Foliage/pine"
+   Entity.SetShape "kind:Rock", empty
+   put ck("taken off after two shapes: the game's own points and hits", the result & "/" & (RenderMeshPoints("Rock", tId) is tOwn) & "/" & (P.Laser("Rock", tId) is tHit) & "/" & Entity.GetShape("kind:Rock"), "/true/true/") & return after tLog
+   ---------------------------------------------------------------- hiding
+   Cull.SetDefault 1
+   Render.BeginFrame
+   Entity.SetShape "kind:Rock", "sphere:1,5,8"
+   put P.Shown(tId) into i
+   Cull.SetDefault 0
+   Render.BeginFrame
+   put ck("a simple shape has faces: Hiding leaves its back away", i < P.Shown(tId), true) & return after tLog
+   Entity.SetShape "kind:Rock", empty
+   ---------------------------------------------------------------- standing on its 0
+   Entity.SetShape "kind:Tree", "gen:Characters/robot"
+   put Shape.Bounds(gMeshCache["Tree"]) into tS
+   set the itemDelimiter to comma
+   put ck("a tree stands on its 0: so does the robot", round(item 4 of tS, 2), 0) & return after tLog
+   Entity.SetShape "kind:Tree", "box:1,3,1"
+   put ck("a box too", round(item 4 of Shape.Bounds(gMeshCache["Tree"]), 2) & "/" & P.Reach("Tree"), "0/true") & return after tLog
+   ---------------------------------------------------------------- every shape there is
+   put 0 into tN
+   repeat for each item tG in Shape.Groups()
+      repeat for each item tA in Shape.Names(tG)
+         Entity.SetShape "kind:Rock", "gen:" & tG & "/" & tA
+         put the result into tS
+         add 1 to tN
+         if tS is not empty or not P.Reach("Rock") or P.Laser("Rock", tId) is empty then put tG & "/" & tA && tS & "; " after tBad
+         set the itemDelimiter to comma
+      end repeat
+   end repeat
+   put ck("every made model fits and is hit (" & tN & ")", tBad & "/" & (tN > 150), "/true") & return after tLog
+   put empty into tBad
+   repeat for each word tA in "prism:6,1,2 pyramid:4,1,2 sphere:1,5,8 box:2,1,3"
+      Entity.SetShape "kind:Rock", tA
+      if the result is not empty or not P.Reach("Rock") then put tA && the result after tBad
+   end repeat
+   put ck("the simple shapes", tBad, empty) & return after tLog
+   ---------------------------------------------------------------- a script of one's own
+   put "function Shape.Make pKind" & return & "   local tM, a" & return & "   put Mesh.New() into tM" & return & \
+         "   Mesh.AddVertex tM, -1, 0, 0" & return & "   Mesh.AddVertex tM, 1, 0, 0" & return & "   Mesh.AddVertex tM, 0, -1, 0" & return & \
+         "   if pKind is " & quote & "Rock" & quote & " then Mesh.AddLine tM, 1, 2" & return & "   Mesh.AddLine tM, 2, 3" & return & "   return tM" & return & "end Shape.Make" into tAll
+   put the defaultStack into tA
+   put the number of lines of the openStacks into i
+   Entity.SetShape "kind:Rock", tAll
+   put ck("a script: its two lines", the result & "/" & gMeshCache["Rock"]["edgeCount"] & "/" & (Entity.GetShape("kind:Rock") is tAll), "/2/true") & return after tLog
+   put ck("no stack left, the default stack as before", (the defaultStack is tA) & "/" & (the number of lines of the openStacks is i) & "/" & (the stacks contains "Shape_Script"), "true/true/false") & return after tLog
+   put RenderMeshPoints("Rock", tId) into tCar
+   put empty into tBad
+   Entity.SetShape "kind:Rock", "function Shape.Make pKind" & return & "   put 1 into" & return & "end Shape.Make"
+   put P.Says(the result, "does not compile") into tBad
+   Entity.SetShape "kind:Rock", "function Shape.Make pKind" & return & "   return 1 + " & quote & "x" & quote & return & "end Shape.Make"
+   put P.Says(the result, "stopped in line 2") after tBad
+   Entity.SetShape "kind:Rock", "function Shape.Make pKind" & return & "   return 7" & return & "end Shape.Make"
+   put P.Says(the result, "no mesh came back") after tBad
+   Entity.SetShape "kind:Rock", "function Other" & return & "   return 7" & return & "end Other"
+   put P.Says(the result, "no function Shape.Make") after tBad
+   Entity.SetShape "kind:Rock", "function Shape.Make pKind" & return & "   local tM" & return & "   put Mesh.Box(1,1,1) into tM" & return & "   Mesh.AddLine tM, 1, 99" & return & "   return tM" & return & "end Shape.Make"
+   put P.Says(the result, "goes to point 99") after tBad
+   put ck("scripts that are wrong: told why, the last good shape stays", tBad & (RenderMeshPoints("Rock", tId) is tCar) & (Entity.GetShape("kind:Rock") is tAll), "truetrue") & return after tLog
+   ---------------------------------------------------------------- refused
+   put empty into tBad
+   Entity.SetShape tId, "box:1,1,1"
+   put P.Says(the result, "a whole kind only") after tBad
+   Entity.SetShape "all", "box:1,1,1"
+   put P.Says(the result, "a whole kind only") after tBad
+   Entity.SetShape "kind:Nothing", "box:1,1,1"
+   put P.Says(the result, "no mesh Nothing") after tBad
+   Entity.SetShape "kind:Rock", "gen:Vehicles/rowboat"
+   put P.Says(the result, "no made model Vehicles/rowboat") after tBad
+   Entity.SetShape "kind:Rock", "box:1,0,1"
+   put P.Says(the result, "three numbers above 0") after tBad
+   Entity.SetShape "kind:Rock", "glitter"
+   put P.Says(the result, "not a shape: glitter") after tBad
+   put ck("what can't be", tBad, empty) & return after tLog
+   ---------------------------------------------------------------- swaps, and a new game
+   put ck("no swap yet", Shape.Swaps("Rock") & Shape.Swaps("Tree"), "falsefalse") & return after tLog
+   Entity.SetMesh tId, "Tree"
+   put ck("the game swaps: both kinds marked", Shape.Swaps("Rock") & Shape.Swaps("Tree") & Shape.Swaps("Other"), "truetruefalse") & return after tLog
+   Entity.SetMesh tId, "Rock"
+   Entity.ClearShape
+   put ck("every shape off", (RenderMeshPoints("Rock", tId) is tOwn) & "/" & (RenderMeshPoints("Tree", tId2) is tTree), "true/true") & return after tLog
+   Entity.SetShape "kind:Rock", "box:1,1,1"
+   Shape.Begin
+   put ck("a new game: no shape, no mark", Entity.GetShape("kind:Rock") & Shape.Swaps("Rock") & (RenderMeshPoints("Rock", tId) is tOwn), "falsetrue") & return after tLog
+catch tErr
+   put "FAIL threw" && line 1 to 4 of tErr after tLog
+end try
+return tLog
+--HANDLERS--
+function P.Laser pMesh, pId
+   Render.BeginFrame
+   return RayCastObject(pMesh, pId, 0, 0, 1)
+end P.Laser
+function P.Says pText, pWant
+   if pText contains pWant then return empty
+   return "[" & pText & "]"
+end P.Says
+-- every point of the mesh in the ball of its radius, the furthest on it
+function P.Reach pKind
+   local i, tFar, tM
+   global gMeshCache
+   put gMeshCache[pKind] into tM
+   put 0 into tFar
+   repeat with i = 1 to tM["shown"]
+      put max(tFar, sqrt(tM["vx"][i] ^ 2 + tM["vy"][i] ^ 2 + tM["vz"][i] ^ 2)) into tFar
+   end repeat
+   return abs(tFar / tM["radius"] - 1) < 0.001
+end P.Reach
+function P.Shown pId
+   Render.BeginFrame
+   local tBuf
+   RenderMeshInto Entity.Get(pId, "mesh"), pId, "_", tBuf, true      -- as a frame draws it: with Hiding
+   return the number of lines of tBuf["_"]
+end P.Shown

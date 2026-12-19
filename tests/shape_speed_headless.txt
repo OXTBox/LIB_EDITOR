@@ -1,0 +1,47 @@
+-- What a shape costs (Entity.SetShape), no window: 60 objects of one kind, script time only. Run it alone.
+local tP, tShape, i, t0, tBuf, tLine, tBest, tRound, tId
+global gNoMouse, gSceneObjects, gMeshCache
+put true into gNoMouse
+put $HOME & "/projects/" into tP
+start using stack (tP & "xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+create invisible stack "Play P"
+set the uScriptFile of stack "Play P" to tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_P.livecodescript"
+set the rect of stack "Play P" to "0,0,900,600"
+set the defaultStack to "Play P"
+Vibe.Begin "0,0,900,600"
+Cull.SetDefault 0
+Shape.Begin
+get Shape.UseMakers()
+Mesh.Define "Rock", Mesh.Box(40,40,40)
+repeat with i = 1 to 60
+   get Entity.Spawn("Rock", (i mod 10) * 60 - 300, (i div 10) * 50 - 150, 500, "orange")
+end repeat
+repeat for each word tShape in "own box:1,1,1 gen:Vehicles/car sphere:1,5,8 gen:Characters/robot gen:Shapes/sphere"
+   put the milliseconds into t0
+   if tShape is not "own" then
+      repeat 20 times
+         Entity.SetShape "kind:Rock", tShape
+      end repeat
+   end if
+   put tShape & ": set" && (the milliseconds - t0) / 20 && "ms" after tLog
+   put the milliseconds into t0
+   repeat 20 times
+      Mesh.Define "Rock", Mesh.Box(40,40,40)
+   end repeat
+   put ", defined again by the game" && (the milliseconds - t0) / 20 && "ms" after tLog
+   put empty into tBest
+   repeat with tRound = 1 to 3
+      put the milliseconds into t0
+      repeat 10 times
+         Render.BeginFrame
+         put empty into tBuf
+         repeat for each line tLine in gSceneObjects
+            RenderMeshInto word 1 of tLine, word 2 of tLine, "_", tBuf, true
+         end repeat
+      end repeat
+      put (the milliseconds - t0) / 10 into i
+      if tBest is empty or i < tBest then put i into tBest
+   end repeat
+   put ", a frame of 60:" && tBest && "ms (" & gMeshCache["Rock"]["edgeCount"] && "lines," && gMeshCache["Rock"]["count"] && "points)" & return after tLog
+end repeat
+return tLog
