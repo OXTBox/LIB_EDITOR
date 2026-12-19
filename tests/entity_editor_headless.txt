@@ -175,6 +175,13 @@ try
    put ck("another kind: its own script field", the text of field "Ent.ShapeScript" of tE contains "Mesh.Merge", true) & return after tLog
    send "mouseUp" to field "Ent.ShapeUse" of tE
    put ck("the script to begin with works, it is not kept", (Entity.GetShape("kind:Tree") contains "Mesh.Merge") & "/" & Config.Get("shapes_T113", "kind:Tree|shape"), "true/") & return after tLog
+   put ck("told: not saved yet", the text of field "Ent.ShapeNote" of tE contains "Not saved yet", true) & return after tLog
+   dispatch "Player.SaveGame" to tS
+   put the result into tN
+   dispatch "Ent.Tick" to tE
+   put ck("Save game: told that it is saved", tN & "/" & (the text of field "Ent.ShapeNote" of tE contains "is saved with this game") & "/" & Config.Get("shapes_T113", "kind:Tree|shape"), "/true/script:tree_001.txt") & return after tLog
+   delete file (Config.GamesFolder() & "/T113/Data/Scripts/Wireframe/Tree/tree_001.txt")
+   Config.Set "shapes_T113", "kind:Tree|shape", empty
    -- the lines to copy are a script that gives the same shape
    put Entity.GetShape("kind:Tree") into tA
    Entity.ClearShape "kind:Tree"

@@ -74,7 +74,8 @@ Entity.SetShape "kind:Rock", empty                   -- the game's own again
   shapes, and a script's mesh with faces, are hit and hidden as they are.
 - The line may stand at the top of `Game.OnStart`, before the mesh is defined: the shape waits for it.
 - The game may define its mesh again: the shape stays, as big as the new one.
-- Own script: run when Use is clicked, in a stack nobody sees. What is wrong with it is told and the shape before stays. A script that never
+- Own script: begins with the user's last script for that kind, else the game's own drawing script, else an example. Kept by `... > Save game`
+  (below), not at once, since it can hang a game. Run when Use is clicked, and once saved at every start, in a stack nobody sees. What is wrong with it is told and the shape before stays. A script that never
   ends hangs the game: nothing stops it.
 - `~` in the list: the game gave an object of this kind another mesh, or this one to another (`Entity.SetMesh`). Dead Days, Vector Toss and
   Meadow Marsh animate so, a kind for each picture: a shape on one of them would come
@@ -83,7 +84,33 @@ Entity.SetShape "kind:Rock", empty                   -- the game's own again
 
 `Entity.GetShape`, `Entity.ClearShape`: ENGINE_CONTRACT.md, section 4.
 
+## Drawing scripts, Save game, Save game as... (19 Dec)
+
+A game may keep its drawing apart from its rules. Bat Duel was the first, Rock Field the second:
+
+```
+Mesh.Define "Duel.Bat", Mesh.Drawn("Duel.Bat", 14, sBatH, 14)                     in the game: only the size its rules use
+LIB_GAMES/Vibecode3D_Games/BatDuel/Data/Scripts/Wireframe/Duel_Bat/bat_001.txt     what it looks like
+
+-- Duel.Bat
+function Shape.Make pKind, pWidth, pHeight, pDepth
+   return Mesh.Box(pWidth, pHeight, pDepth)
+end Shape.Make
+```
+
+- Folder: the kind, with `_` for anything but letters, digits, `-` and `_`. The file with the highest number counts; older ones can stay.
+- No file, or one that fails: a box of that size, so the game still plays. The window and GAME_PLAYER_ERRORS.txt say what failed.
+- The user's own: `Documents/Vibecode3D/Data/Games/<Game>/Data/Scripts/Wireframe/<Kind_Name>/`, the same form, for every game, also
+  one without drawing scripts. Looked for at each start: a file put there is enough. Scaled into the game's size, as any shape.
+- `... > Save game` writes the own scripts there, a new number when one changed. Effects, models and simple shapes need no saving here:
+  they are in the settings (My Games). Save game also writes them beside the drawings, `look.txt`, so that the game's folder copied to
+  another computer brings its whole look. A look.txt from elsewhere is taken once: its lines win, what it says nothing of stays.
+- `... > Save game as...` asks for a name and goes on as that game: its own settings and drawings, the first game's script
+  (`Games/<Name>/game.txt` says which). `... > Saved games` goes from one to the other; `Game_Player.exe <Name>`
+  opens one. In the GAME_Browser's list too, once its stack is built again. The game's own files are never written.
+- "The game's own shape" and "Reset all shapes" stop using the user's files; they do not delete them.
+
 LiveCode takes only three blend modes on these effects (normal, multiply, colorDodge); any other name quietly becomes normal
 (measured in 9.6.3 and OXT-Beyond), so only those are offered.
 
-Tests: `tests/entity_effects_headless.txt` and `tests/entity_graphic_headless.txt` (the calls), `tests/entity_editor_headless.txt` (the window with the real Game Player). `tests/entity_shape_headless.txt`, `tests/entity_shape_skin_headless.txt`, `tests/shape_games.sh` (ten real games), `tests/shape_speed_headless.txt` (run it alone): shapes. `tests/pick_games.sh`: picking in seven real games; `tests/pick_speed_headless.txt`: how long a pick takes.
+Tests: `tests/entity_effects_headless.txt` and `tests/entity_graphic_headless.txt` (the calls), `tests/entity_editor_headless.txt` (the window with the real Game Player). `tests/entity_shape_headless.txt`, `tests/entity_shape_skin_headless.txt`, `tests/drawing_scripts_headless.txt` (drawing scripts, saving), `tests/drawing_games_headless.txt` (each such game looks as before), `tests/shape_games.sh` (ten real games), `tests/shape_speed_headless.txt` (run it alone): shapes. `tests/pick_games.sh`: picking in seven real games; `tests/pick_speed_headless.txt`: how long a pick takes.

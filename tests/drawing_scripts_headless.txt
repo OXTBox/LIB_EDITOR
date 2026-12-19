@@ -1,0 +1,260 @@
+-- Drawing scripts apart from the game (19 Dec 2026): Mesh.Drawn, the game's files, the user's over them, Save game, Save game as...
+-- Bat Duel, as the Game Player runs it, no window. The user's files go to LIB_EDITOR/tests/_out_drawing_<engine>, nowhere else.
+-- Run: python3 -I ~/projects/OXT-BEYOND/tests/oxt_headless.py --engine both ~/projects/LIB_EDITOR/tests/drawing_scripts_headless.txt
+local tP, tS, tOut, tErr, tOwn, tWas, tMine, tBoxes, tFile, tBad, tUser, tR
+global gNoMouse, gMeshCache, gEntityShape, gDrawFolder, gSceneObjects, gEntTyping
+put true into gNoMouse
+put $HOME & "/projects/" into tP
+put tP & "LIB_EDITOR/tests/_out_drawing_" & the version into tOut
+D.Wipe tOut
+start using stack (tP & "xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+start using stack (tP & "LIB_CONFIG/livecode/lib_config.livecodescript")
+Config.UseFolder tOut & "/Config"
+create invisible stack "Play G"
+set the script of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_DEV/livecode/game_player.livecodescript"), "UTF-8")
+put ck("the player compiles", the result, empty) & return after tLog
+Config.UseFolder empty
+put ck("for real: Documents/Vibecode3D/Data/Games, the settings in My Games", (Config.GamesFolder() ends with "/Vibecode3D/Data/Games") & (Config.GamesFolder() contains "My Games") & (Config.Folder() ends with "/My Games/Vibecode3D/Config"), "truefalsetrue") & return after tLog
+Config.UseFolder tOut & "/Config"
+set the script of card 1 of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_BatDuel.livecodescript"), "UTF-8")
+put ck("Bat Duel compiles", the result, empty) & return after tLog
+set the uScriptFile of stack "Play G" to tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_BatDuel.livecodescript"
+set the uGame of stack "Play G" to "BatDuel"
+set the uPrefix of stack "Play G" to "Duel"
+set the uLevels of stack "Play G" to 0
+set the title of stack "Play G" to "X | BatDuel | Y"
+set the rect of stack "Play G" to "0,0,900,600"
+put the long id of stack "Play G" into tS
+set the defaultStack to "Play G"
+try
+   ---------------------------------------------------------------- the game's own drawing scripts
+   D.Start tS
+   put ck("the game's folder", gDrawFolder, tP & "LIB_GAMES/Vibecode3D_Games/BatDuel/Data/Scripts/Wireframe") & return after tLog
+   put ck("each kind has its script", (Shape.Drawing("Duel.Bat") contains "Shape.Make") & (Shape.Drawing("Duel.Ball") contains "Shape.Make") & (Shape.Drawing("Duel.Edge") contains "Shape.Make") & Shape.Drawing("Duel.None"), "truetruetrue") & return after tLog
+   put ck("none failed", Shape.Faults(), empty) & return after tLog
+   put D.Picture() into tOwn
+   put ck("the bat is 120 high at level 1", D.High("Duel.Bat"), 120) & return after tLog
+   dispatch "Duel.StartLevel" to card 1 of stack "Play G" with 5
+   put ck("80 high at level 5: the game's numbers reach the script", D.High("Duel.Bat"), 80) & return after tLog
+   -- the same game with no files: boxes of the same size, the same picture
+   put gDrawFolder into tWas
+   Shape.Begin
+   put empty into gDrawFolder
+   dispatch "Game.OnStart" to card 1 of stack "Play G"
+   put ck("no files: the game plays on, the same picture", D.Picture() is tOwn and tOwn is not empty, true) & return after tLog
+   put tWas into gDrawFolder
+
+   ---------------------------------------------------------------- the user's own script, Save game
+   D.Start tS
+   dispatch function "Player.DrawingText" to tS with "Duel.Bat"
+   put the result into tMine
+   put ck("to start from: the game's script, its first line left out", (tMine contains "Mesh.Box(pWidth, pHeight, pDepth)") & (tMine contains "-- Duel.Bat"), "truefalse") & return after tLog
+   Entity.SetShape "kind:Duel.Bat", tMine
+   put ck("used as it is: exactly the game's own", the result & (D.Picture() is tOwn), "true") & return after tLog
+   put "function Shape.Make pKind, pWidth, pHeight, pDepth" & return & "   return Mesh.Prism(6, pWidth, pHeight)" & return & "end Shape.Make" into tMine
+   Entity.SetShape "kind:Duel.Bat", tMine
+   dispatch "Player.ShapeKeep" to tS with "kind:Duel.Bat"
+   dispatch function "Player.DrawingSaved" to tS with "Duel.Bat"
+   put the result into tBad
+   put ck("changed: another picture, not saved yet", (D.Picture() is not tOwn) & tBad & Config.Keys("shapes_BatDuel"), "truefalse") & return after tLog
+   dispatch "Player.SaveGame" to tS
+   put ck("Save game: no complaint", the result, empty) & return after tLog
+   put tOut & "/Games/BatDuel/Data/Scripts/Wireframe" into tUser
+   put ck("a file of its own, its kind in the first line", line 1 of D.Text(tUser & "/Duel_Bat/bat_001.txt") & "/" & Config.Get("shapes_BatDuel", "kind:Duel.Bat|shape"), "-- Duel.Bat/script:bat_001.txt") & return after tLog
+   dispatch function "Player.DrawingSaved" to tS with "Duel.Bat"
+   put ck("now it says saved", the result, true) & return after tLog
+   dispatch "Player.SaveGame" to tS
+   put ck("saved again, nothing changed: no second file", D.Files(tUser & "/Duel_Bat"), "bat_001.txt") & return after tLog
+   put D.Picture() into tBoxes
+   D.Start tS
+   put ck("the next start: it is back", Entity.GetShape("kind:Duel.Bat") is tMine and D.Picture() is tBoxes, true) & return after tLog
+   put D.High("Duel.Bat") into tR
+   dispatch "Duel.StartLevel" to card 1 of stack "Play G" with 5
+   put ck("level 5: the user's script gets the shorter bat too", D.High("Duel.Bat") < tR, true) & return after tLog
+   D.Start tS
+   replace "Mesh.Prism(6" with "Mesh.Prism(8" in tMine
+   Entity.SetShape "kind:Duel.Bat", tMine
+   dispatch "Player.SaveGame" to tS
+   put ck("changed and saved: a second file, the first stays", D.Files(tUser & "/Duel_Bat"), "bat_001.txt" & return & "bat_002.txt") & return after tLog
+   D.Start tS
+   put ck("started: the second one", Entity.GetShape("kind:Duel.Bat"), tMine) & return after tLog
+
+   ---------------------------------------------------------------- taken off, Reset all shapes
+   Entity.SetShape "kind:Duel.Bat", empty
+   dispatch "Player.ShapeKeep" to tS with "kind:Duel.Bat"
+   D.Start tS
+   put ck("the game's own shape: stays so at the next start, the files stay", Entity.GetShape("kind:Duel.Bat") & "/" & (D.Picture() is tOwn) & "/" & (the number of lines of files(tUser & "/Duel_Bat")), "/true/2") & return after tLog
+   dispatch function "Player.DrawingText" to tS with "Duel.Bat"
+   put ck("to start from: the user's last one", the result, tMine) & return after tLog
+   Entity.SetShape "kind:Duel.Bat", tMine
+   dispatch "Player.SaveGame" to tS
+   put ck("the same one used and saved again: no third file", D.Files(tUser & "/Duel_Bat"), "bat_001.txt" & return & "bat_002.txt") & return after tLog
+   dispatch "Player.ShapeReset" to tS
+   D.Start tS
+   put ck("Reset all shapes: the game's own at the next start too", Entity.GetShape("kind:Duel.Bat") & "/" & (D.Picture() is tOwn), "/true") & return after tLog
+
+   ---------------------------------------------------------------- look for overrides: a file put in the folder
+   Config.Clear "shapes_BatDuel"
+   Config.MakeFolder tUser & "/Duel_Ball"
+   put "function Shape.Make pKind, pWidth" & numToChar(13) & numToChar(10) & "   return Mesh.Sphere(pWidth / 2, 4, 6)" & numToChar(13) & numToChar(10) & "end Shape.Make" into url ("binfile:" & tUser & "/Duel_Ball/round_007.txt")
+   D.Start tS
+   put ck("a file by hand, no first line, Windows line ends: found", Entity.GetShape("kind:Duel.Ball") contains "Mesh.Sphere", true) & return after tLog
+   put ck("nothing in the settings: the newest of the others", Entity.GetShape("kind:Duel.Bat"), tMine) & return after tLog
+   put ck("the game's own files are as they were", files(tP & "LIB_GAMES/Vibecode3D_Games/BatDuel/Data/Scripts/Wireframe/Duel_Bat"), "bat_001.txt") & return after tLog
+   -- a bad one
+   put "function Shape.Make pKind" & return & "   return nosuch(" & return & "end Shape.Make" into url ("binfile:" & tUser & "/Duel_Ball/round_008.txt")
+   D.Start tS
+   put ck("a bad file: the game's own ball, the game runs, the window says so", Entity.GetShape("kind:Duel.Ball") & "/" & D.High("Duel.Ball") & "/" & (field "PlayerMessage" of stack "Play G" contains "Duel.Ball"), "/16/true") & return after tLog
+   delete file (tUser & "/Duel_Ball/round_008.txt")
+   -- a name in the settings cannot lead out of the folder, a script there is not run
+   Config.Set "shapes_BatDuel", "kind:Duel.Bat|shape", "script:../Duel_Ball/round_007.txt"
+   Config.Set "shapes_BatDuel", "kind:Duel.Edge|shape", "function Shape.Make pKind return Mesh.Box(9,9,9) end Shape.Make"
+   D.Start tS
+   put ck("settings: no way out of the folder, no script run", Entity.GetShape("kind:Duel.Bat") & "/" & Entity.GetShape("kind:Duel.Edge"), "/") & return after tLog
+   Config.Clear "shapes_BatDuel"
+
+   ---------------------------------------------------------------- Save game as...
+   D.Start tS
+   Entity.SetEffect "kind:Duel.Ball", "outerGlow", "opacity=99"
+   dispatch "Player.FxKeep" to tS with "kind:Duel.Ball", "outerGlow"
+   put "function Shape.Make pKind, pWidth, pHeight, pDepth" & return & "   return Mesh.Pyramid(4, pWidth, pHeight)" & return & "end Shape.Make" into tBad
+   Entity.SetShape "kind:Duel.Bat", tBad
+   Config.Set "neon_BatDuel", "glow", "5"
+   dispatch "Player.SaveGameAs" to tS with "BatDuel"
+   put ck("not over a game", the result, "there is a game BatDuel") & return after tLog
+   dispatch "Player.SaveGameAs" to tS with "../.."
+   put ck("not without a letter", the result is not empty and the uGame of tS is "BatDuel", true) & return after tLog
+   dispatch "Player.SaveGameAs" to tS with "My Duel"
+   put ck("saved; the window goes on as it", the result & "/" & the uGame of tS & "/" & the uBase of tS & "/" & the title of tS, "/My_Duel/BatDuel/X | My_Duel | Y") & return after tLog
+   put ck("it knows its game", Config.BaseGame("My_Duel") & "/" & Config.SavedGames(), "BatDuel/My_Duel" & tab & "BatDuel") & return after tLog
+   put ck("what was not saved yet is in the new one only", D.Files(tOut & "/Games/My_Duel/Data/Scripts/Wireframe/Duel_Bat") & "/" & D.Files(tUser & "/Duel_Bat"), "bat_001.txt" & return & "bat_002.txt" & return & "bat_003.txt/bat_001.txt" & return & "bat_002.txt") & return after tLog
+   put ck("its own glow came along", Config.Get("neon_My_Duel", "glow"), "5") & return after tLog
+   put ck("its effects came along", Config.Get("effects_My_Duel", "kind:Duel.Ball|outerGlow") contains "opacity=99", true) & return after tLog
+   dispatch "Player.SaveGameAs" to tS with "my duel"
+   put ck("the same name again: not over it", the result, "my_duel is there already") & return after tLog
+   D.Start tS
+   put ck("started as itself: the game's files found, its own bat on", gDrawFolder is tWas and Entity.GetShape("kind:Duel.Bat") is tBad, true) & return after tLog
+   put the text of button "PlayerMenu" of stack "Play G" into tBoxes
+   put ck("the ... menu lists both", tBoxes contains ("Saved games" & return & tab & "BatDuel" & return & tab & "My_Duel" & return), true) & return after tLog
+   dispatch "Player.MenuPick" to tS with "Saved games|BatDuel"
+   dispatch "Player.StopTimer" to tS
+   put ck("picked there: the first game, its title too", the uGame of tS & "/" & the title of tS, "BatDuel/X | BatDuel | Y") & return after tLog
+   put ck("the first game: its own bat as it was", Entity.GetShape("kind:Duel.Bat"), tMine) & return after tLog
+
+   ---------------------------------------------------------------- what goes to another computer
+   put tOut & "/Games/My_Duel/look.txt" into tFile
+   put D.Text(tFile) into tBoxes
+   put ck("look.txt: effects, shapes, the glow", (tBoxes contains ("effects" & tab & "kind:Duel.Ball|outerGlow" & tab)) & (tBoxes contains ("shapes" & tab & "kind:Duel.Bat|shape" & tab & "script:bat_003.txt")) & (tBoxes contains ("neon" & tab & "glow" & tab & "5")), "truetruetrue") & return after tLog
+   -- the other computer: its settings are empty, the game's folder is copied there
+   D.Wipe tOut & "/Config"
+   Config.UseFolder tOut & "/Config"
+   dispatch "Player.OpenVersion" to tS with "My_Duel"
+   dispatch "Player.StopTimer" to tS
+   put ck("the folder alone brings all of it", (Entity.GetShape("kind:Duel.Bat") is tBad) & (Entity.GetEffect("kind:Duel.Ball", "outerGlow") contains "opacity=99") & Config.Get("neon_My_Duel", "glow"), "truetrue5") & return after tLog
+   Config.Clear "effects_My_Duel"
+   D.Start tS
+   put ck("taken once: what is taken off there stays off", Entity.GetEffect("kind:Duel.Ball", "outerGlow"), empty) & return after tLog
+   put tBoxes & "effects" & tab & "kind:Duel.Edge|outerGlow" & tab & "opacity=44" & return into url ("binfile:" & tFile)
+   Config.Set "object_My_Duel", "kind:Duel.Edge|lineSize", "3"
+   D.Start tS
+   put ck("a newer look.txt is taken, what it says nothing of stays", (Entity.GetEffect("kind:Duel.Edge", "outerGlow") contains "opacity=44") & Entity.GetGraphic("kind:Duel.Edge", "lineSize"), "true3") & return after tLog
+   dispatch "Player.OpenVersion" to tS with "BatDuel"
+   dispatch "Player.StopTimer" to tS
+
+   ---------------------------------------------------------------- the name typed in the window
+   dispatch "Player.SaveGameAs" to tS
+   put ck("Save game as... asks in the window, the game waits", (there is a field "PlayerSaveName" of stack "Play G") & gEntTyping & (the text of field "PlayerSaveName" of stack "Play G"), "truetrueMy BatDuel") & return after tLog
+   send "rawKeyDown 65307" to tS
+   put ck("Escape: nothing saved, the game goes on", (there is a field "PlayerSaveName" of stack "Play G") & gEntTyping & the uGame of tS, "falsefalseBatDuel") & return after tLog
+   dispatch "Player.SaveGameAs" to tS
+   set the text of field "PlayerSaveName" of stack "Play G" to "Second " & quote & "One" & quote
+   send "returnInField" to field "PlayerSaveName" of stack "Play G"
+   wait 100 milliseconds with messages
+   put ck("Return: saved under that name", (there is a field "PlayerSaveName" of stack "Play G") & gEntTyping & the uGame of tS, "falsefalseSecond__One_") & return after tLog
+
+   ---------------------------------------------------------------- the launcher and the browser's list
+   start using stack (tP & "LIB_DEV/livecode/game_launch.livecodescript")
+   put tP into tFile
+   delete the last char of tFile
+   put ck("the launcher: a saved game opens its game's script", GL.GameFile(tFile, "My_Duel") & "/" & GL.BaseGame(tFile, "BatDuel"), GL.GameFile(tFile, "BatDuel") & "/") & return after tLog
+   get GL.Info(tFile, "My_Duel")
+   put ck("its title and levels are the game's", it["levels"] & "/" & it["prefix"], "5/Duel") & return after tLog
+   put ck("a name nobody has: no game", there is a file GL.GameFile(tFile, "No_Such_Game"), false) & return after tLog
+   put ck("the list", GL.SavedGames(tFile), "My_Duel" & tab & "BatDuel" & return & "Second__One_" & tab & "BatDuel") & return after tLog
+   ---------------------------------------------------------------- from cold, as Game_Player.exe My_Duel does
+   put true into tR
+   global bNoAudio
+   put true into bNoAudio
+   put ck("GL.Open My_Duel", GL.Open(tFile, "My_Duel", false), empty) & return after tLog
+   put the long id of stack "Play My_Duel" into tS
+   D.Start tS
+   put ck("it is itself: its game's drawings found, its own bat on", the uGame of tS & "/" & the uBase of tS & "/" & (gDrawFolder is tWas) & "/" & (Entity.GetShape("kind:Duel.Bat") is tBad) & "/" & the uLevels of tS, "My_Duel/BatDuel/true/true/5") & return after tLog
+   put ck("no error", the uLastError of tS, empty) & return after tLog
+   create invisible stack "GAME_Browser"
+   set the filename of stack "GAME_Browser" to tP & "LIB_DEV/_never_saved.livecode"      -- it looks for the projects folder from there
+   set the script of stack "GAME_Browser" to textDecode(url ("binfile:" & tP & "LIB_DEV/livecode/game_browser.livecodescript"), "UTF-8")
+   put ck("the browser's script compiles", the result, empty) & return after tLog
+   create field "Games_List" in card 1 of stack "GAME_Browser"
+   create field "LLMNote" in card 1 of stack "GAME_Browser"
+   create field "Feedback" in card 1 of stack "GAME_Browser"
+   create field "FeedbackLabel" in card 1 of stack "GAME_Browser"
+   set the defaultStack to "GAME_Browser"
+   dispatch "GB.Refresh" to stack "GAME_Browser"
+   get the text of field "Games_List" of stack "GAME_Browser"
+   put ck("the saved games under the games", line -2 to -1 of it & "/" & ("BatDuel" is among the lines of it), "My_Duel" & return & "Second__One_/true") & return after tLog
+   dispatch "GB.Clicked" to stack "GAME_Browser" with the number of lines of it - 1
+   put ck("a click on one: made from Bat Duel", the text of field "LLMNote" of stack "GAME_Browser" contains "saved from BatDuel", true) after tLog
+catch tErr
+   put "FAIL threw" && line 1 to 4 of tErr after tLog
+end try
+try
+   dispatch "Player.StopTimer" to tS
+end try
+D.Wipe tOut
+return tLog
+--HANDLERS--
+command D.Start pS
+   local tErr
+   dispatch "Player.Start" to pS
+   dispatch "Player.StopTimer" to pS
+   try
+      Loading.Stop
+   catch tErr
+   end try
+end D.Start
+function D.Picture
+   local tLine, tOut
+   global gSceneObjects
+   Render.BeginFrame
+   repeat for each line tLine in gSceneObjects
+      put word 1 of tLine & return & RenderMeshPoints(word 1 of tLine, word 2 of tLine) & return after tOut
+   end repeat
+   return tOut
+end D.Picture
+function D.High pKind
+   local tB
+   put Shape.Bounds(Mesh.Get(pKind)) into tB
+   set the itemDelimiter to comma
+   return round(item 4 of tB - item 3 of tB)
+end D.High
+function D.Files pFolder
+   local tF
+   put files(pFolder) into tF
+   sort lines of tF
+   return tF
+end D.Files
+function D.Text pFile
+   return textDecode(url ("binfile:" & pFile), "UTF-8")
+end D.Text
+-- only ever the test's own folder
+command D.Wipe pFolder
+   local tLine
+   if not (pFolder contains "/LIB_EDITOR/tests/_out_drawing_") or there is not a folder pFolder then exit D.Wipe
+   repeat for each line tLine in folders(pFolder)
+      if tLine is not ".." and tLine is not "." then D.Wipe pFolder & "/" & tLine
+   end repeat
+   repeat for each line tLine in files(pFolder)
+      delete file (pFolder & "/" & tLine)
+   end repeat
+   delete folder pFolder
+end D.Wipe
