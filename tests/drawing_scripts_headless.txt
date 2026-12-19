@@ -116,6 +116,7 @@ try
    dispatch "Player.FxKeep" to tS with "kind:Duel.Ball", "outerGlow"
    put "function Shape.Make pKind, pWidth, pHeight, pDepth" & return & "   return Mesh.Pyramid(4, pWidth, pHeight)" & return & "end Shape.Make" into tBad
    Entity.SetShape "kind:Duel.Bat", tBad
+   Config.Set "neon_BatDuel", "glow", "5"
    dispatch "Player.SaveGameAs" to tS with "BatDuel"
    put ck("not over a game", the result, "there is a game BatDuel") & return after tLog
    dispatch "Player.SaveGameAs" to tS with "../.."
@@ -124,13 +125,17 @@ try
    put ck("saved; the window goes on as it", the result & "/" & the uGame of tS & "/" & the uBase of tS & "/" & the title of tS, "/My_Duel/BatDuel/X | My_Duel | Y") & return after tLog
    put ck("it knows its game", Config.BaseGame("My_Duel") & "/" & Config.SavedGames(), "BatDuel/My_Duel" & tab & "BatDuel") & return after tLog
    put ck("what was not saved yet is in the new one only", D.Files(tOut & "/Games/My_Duel/Data/Scripts/Wireframe/Duel_Bat") & "/" & D.Files(tUser & "/Duel_Bat"), "bat_001.txt" & return & "bat_002.txt" & return & "bat_003.txt/bat_001.txt" & return & "bat_002.txt") & return after tLog
+   put ck("its own glow came along", Config.Get("neon_My_Duel", "glow"), "5") & return after tLog
    put ck("its effects came along", Config.Get("effects_My_Duel", "kind:Duel.Ball|outerGlow") contains "opacity=99", true) & return after tLog
    dispatch "Player.SaveGameAs" to tS with "my duel"
    put ck("the same name again: not over it", the result, "my_duel is there already") & return after tLog
    D.Start tS
    put ck("started as itself: the game's files found, its own bat on", gDrawFolder is tWas and Entity.GetShape("kind:Duel.Bat") is tBad, true) & return after tLog
-   set the uGame of stack "Play G" to "BatDuel"
-   D.Start tS
+   put the text of button "PlayerMenu" of stack "Play G" into tBoxes
+   put ck("the ... menu lists both", tBoxes contains ("Saved games" & return & tab & "BatDuel" & return & tab & "My_Duel" & return), true) & return after tLog
+   dispatch "Player.MenuPick" to tS with "Saved games|BatDuel"
+   dispatch "Player.StopTimer" to tS
+   put ck("picked there: the first game, its title too", the uGame of tS & "/" & the title of tS, "BatDuel/X | BatDuel | Y") & return after tLog
    put ck("the first game: its own bat as it was", Entity.GetShape("kind:Duel.Bat"), tMine) & return after tLog
 
    ---------------------------------------------------------------- the name typed in the window
@@ -152,7 +157,30 @@ try
    get GL.Info(tFile, "My_Duel")
    put ck("its title and levels are the game's", it["levels"] & "/" & it["prefix"], "5/Duel") & return after tLog
    put ck("a name nobody has: no game", there is a file GL.GameFile(tFile, "No_Such_Game"), false) & return after tLog
-   put ck("the list", GL.SavedGames(tFile), "My_Duel" & tab & "BatDuel" & return & "Second__One_" & tab & "BatDuel") after tLog
+   put ck("the list", GL.SavedGames(tFile), "My_Duel" & tab & "BatDuel" & return & "Second__One_" & tab & "BatDuel") & return after tLog
+   ---------------------------------------------------------------- from cold, as Game_Player.exe My_Duel does
+   put true into tR
+   global bNoAudio
+   put true into bNoAudio
+   put ck("GL.Open My_Duel", GL.Open(tFile, "My_Duel", false), empty) & return after tLog
+   put the long id of stack "Play My_Duel" into tS
+   D.Start tS
+   put ck("it is itself: its game's drawings found, its own bat on", the uGame of tS & "/" & the uBase of tS & "/" & (gDrawFolder is tWas) & "/" & (Entity.GetShape("kind:Duel.Bat") is tBad) & "/" & the uLevels of tS, "My_Duel/BatDuel/true/true/5") & return after tLog
+   put ck("no error", the uLastError of tS, empty) & return after tLog
+   create invisible stack "GAME_Browser"
+   set the filename of stack "GAME_Browser" to tP & "LIB_DEV/_never_saved.livecode"      -- it looks for the projects folder from there
+   set the script of stack "GAME_Browser" to textDecode(url ("binfile:" & tP & "LIB_DEV/livecode/game_browser.livecodescript"), "UTF-8")
+   put ck("the browser's script compiles", the result, empty) & return after tLog
+   create field "Games_List" in card 1 of stack "GAME_Browser"
+   create field "LLMNote" in card 1 of stack "GAME_Browser"
+   create field "Feedback" in card 1 of stack "GAME_Browser"
+   create field "FeedbackLabel" in card 1 of stack "GAME_Browser"
+   set the defaultStack to "GAME_Browser"
+   dispatch "GB.Refresh" to stack "GAME_Browser"
+   get the text of field "Games_List" of stack "GAME_Browser"
+   put ck("the saved games under the games", line -2 to -1 of it & "/" & ("BatDuel" is among the lines of it), "My_Duel" & return & "Second__One_/true") & return after tLog
+   dispatch "GB.Clicked" to stack "GAME_Browser" with the number of lines of it - 1
+   put ck("a click on one: made from Bat Duel", the text of field "LLMNote" of stack "GAME_Browser" contains "saved from BatDuel", true) after tLog
 catch tErr
    put "FAIL threw" && line 1 to 4 of tErr after tLog
 end try

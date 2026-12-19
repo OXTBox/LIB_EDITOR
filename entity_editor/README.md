@@ -104,7 +104,8 @@ end Shape.Make
   one without drawing scripts. Looked for at each start: a file put there is enough. Scaled into the game's size, as any shape.
 - `... > Save game` writes the own scripts there, a new number when one changed. Effects, models and simple shapes need no saving.
 - `... > Save game as...` asks for a name and goes on as that game: its own settings and drawings, the first game's script
-  (`Games/<Name>/game.txt` says which). In the GAME_Browser's list, under the games. The game's own files are never written.
+  (`Games/<Name>/game.txt` says which). `... > Saved games` goes from one to the other; `Game_Player.exe <Name>`
+  opens one. In the GAME_Browser's list too, once its stack is built again. The game's own files are never written.
 - "The game's own shape" and "Reset all shapes" stop using the user's files; they do not delete them.
 
 LiveCode takes only three blend modes on these effects (normal, multiply, colorDodge); any other name quietly becomes normal
