@@ -1,0 +1,93 @@
+-- Shapes in a real game (Entity.SetShape), no window: started, ten steps, then every kind another shape, ten steps and a drawing;
+-- all taken off: the same picture and sizes as without. Run by shape_games.sh.
+local tP, tS, tLine, tErr, tKind, tKinds, tBefore, tAfter, tBad, n, i, tShapes, tR, tStill
+global gNoMouse, bPaused, gSceneObjects, gMeshCache
+put true into gNoMouse
+put $HOME & "/projects/" into tP
+start using stack (tP & "xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+create invisible stack "Play G"
+set the script of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_DEV/livecode/game_player.livecodescript"), "UTF-8")
+put "player:" && the result & return into tLog
+set the script of card 1 of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_" & $SHAPE_GAME & ".livecodescript"), "UTF-8")
+put "compile:" && the result & return after tLog
+set the uScriptFile of stack "Play G" to tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_" & $SHAPE_GAME & ".livecodescript"
+set the uGame of stack "Play G" to $SHAPE_GAME
+set the uLevels of stack "Play G" to 0
+set the rect of stack "Play G" to "0,0,900,600"
+put the long id of stack "Play G" into tS
+set the defaultStack to "Play G"
+start using stack (tP & "LIB_CONFIG/livecode/lib_config.livecodescript")
+if there is not a folder (tP & "LIB_EDITOR/tests/_out_shape_games") then create folder (tP & "LIB_EDITOR/tests/_out_shape_games")
+Config.UseFolder tP & "LIB_EDITOR/tests/_out_shape_games/" & $SHAPE_GAME
+try
+   dispatch "Player.Start" to tS
+   dispatch "Player.StopTimer" to tS
+   try
+      Loading.Stop
+   end try
+   repeat 10 times
+      dispatch "Game.OnUpdate" to card 1 of stack "Play G"
+   end repeat
+   dispatch function "Player.ShapeTools" to tS
+   put ck("the model makers are found", the result, true) & return after tLog
+   repeat for each line tLine in gSceneObjects
+      if word 1 of tLine is not among the lines of tKinds then put word 1 of tLine & return after tKinds
+   end repeat
+   put S.Picture() into tBefore
+   put 0 into n
+   put "gen:Vehicles/car;gen:Characters/robot;gen:Foliage/pine;sphere:1,5,8;box:2,1,3" into tShapes
+   set the itemDelimiter to ";"
+   repeat for each line tKind in tKinds
+      set the itemDelimiter to ";"
+      put gMeshCache[tKind]["radius"] into tR
+      Entity.SetShape "kind:" & tKind, item (n mod 5 + 1) of tShapes
+      if the result is not empty or gMeshCache[tKind]["radius"] is not tR then put tKind && the result & "; " after tBad
+      add 1 to n
+   end repeat
+   put ck("every kind takes a shape, its radius as before (" & n & ")", tBad & "/" & (n > 0), "/true") & return after tLog
+   put ck("the picture is another one", S.Picture() is not tBefore, true) & return after tLog
+   Entity.ClearShape
+   put ck("all off: the same picture", S.Picture() is tBefore, true) & return after tLog
+   -- played with the shapes on
+   set the itemDelimiter to ";"
+   put 0 into n
+   repeat for each line tKind in tKinds
+      set the itemDelimiter to ";"
+      Entity.SetShape "kind:" & tKind, item (n mod 5 + 1) of tShapes
+      add 1 to n
+   end repeat
+   repeat 10 times
+      dispatch "Game.OnUpdate" to card 1 of stack "Play G"
+      dispatch "Player.Draw" to tS
+   end repeat
+   put 0 into tStill
+   repeat for each line tKind in tKinds
+      if Entity.GetShape("kind:" & tKind) is not empty and gMeshCache[tKind]["shown"] is a number then add 1 to tStill
+   end repeat
+   put ck("ten steps on: every shape still there", tStill, n) & return after tLog
+   put empty into tAfter
+   repeat for each line tLine in gSceneObjects
+      if Shape.Swaps(word 1 of tLine) and word 1 of tLine is not among the words of tAfter then put word 1 of tLine & space after tAfter
+   end repeat
+   dispatch function "Player.SwapsShapes" to tS
+   put "swaps in its script:" && the result & "; swapped so far:" && tAfter & return after tLog
+   dispatch "Player.ShapeReset" to tS
+   put ck("reset: none left", the keys of S.Shapes(), empty) after tLog
+catch tErr
+   put "FAIL threw" && line 1 to 4 of tErr after tLog
+end try
+return tLog
+--HANDLERS--
+function S.Picture
+   local tLine, tOut
+   global gSceneObjects
+   Render.BeginFrame
+   repeat for each line tLine in gSceneObjects
+      put word 2 of tLine & return & RenderMeshPoints(word 1 of tLine, word 2 of tLine) & return after tOut
+   end repeat
+   return tOut
+end S.Picture
+function S.Shapes
+   global gEntityShape
+   return gEntityShape
+end S.Shapes

@@ -6,7 +6,7 @@
 ## the tabs Action, Effects, Object, Shape, ?.
 ##
 ## Nothing here is a second way of doing things: every change is one Entity.SetEffect line (the Object tab: Entity.SetGraphic;
-## both LIB_ig3d contract_calls), the line a game's script would use. The window shows that line and copies it.
+## the Shape tab: Entity.SetShape; all LIB_ig3d contract_calls), the line a game's script would use. The window shows that line and copies it.
 ##
 ## SOURCE OF TRUTH: this file. The window is built by code each time (the Game Player's Player.EntityEditor does this):
 ##   create invisible stack "Entity_Editor"; set its script to this file; dispatch "Ent.Build" to it with <the player's long id>
@@ -38,6 +38,10 @@ local sLines                  -- who each line of the list stands for
 local sSeen, sPreviewed       -- what the list / the preview was made from (nothing is redrawn without a change)
 local sTick, sFilling, sTab
 local sPickX, sPickY          -- where the game was last clicked (a click at the same place: the next object behind)
+local sSource                 -- the Shape tab: made, simple or script
+local sGroup, sSimple         -- the group of made models, the simple shape picked there
+local sShapeOf                -- the kind the Shape tab shows now
+local sDraft, sAuto           -- by kind: the script in its field; the one written for it (replaced while nobody changed it)
 local sTold                   -- until when a message stays in "Ent.State" (the milliseconds)
 
 -------------------------------------------------------------------- messages the engine must not get from this window
@@ -156,7 +160,6 @@ command Ent.Build pPlayer
       set the visible of group ("Ent.Page_" & tKey) to false
    end repeat
    Ent.Facts "Action"
-   Ent.Facts "Shape"
    Ent.Facts "Help"
    -- the Effects page: the six effects, how this one stands, its settings
    put 0 into i
@@ -178,6 +181,7 @@ command Ent.Build pPlayer
    Ent.ScriptBox "Effects", empty
    Ent.Button "Ent.Reset", "Reset this game's effects", "394,588,592,612", "Ent.ResetPick", "Effects"
    Ent.ObjectPage
+   Ent.ShapePage
    unlock screen
    unlock messages
    if tWas is not empty and there is a stack tWas then set the defaultStack to tWas
@@ -186,7 +190,7 @@ command Ent.Build pPlayer
    Ent.Tick
 end Ent.Build
 
--- the bottom of the Effects and the Object page: the script lines, Copy, Take all off. pMark: after the names ("_object")
+-- the bottom of the Effects, the Object and the Shape page: the script lines, Copy, Take all off. pMark: after the names ("_object")
 command Ent.ScriptBox pPage, pMark
    local tName
    Ent.Label "Ent.ScriptTitle" & pMark, "190,512,400,530", "The same from a script:", kDim, "left", pPage
@@ -265,6 +269,64 @@ command Ent.ObjectPage
    set the vScrollbar of field "Ent.Script_object" to true      -- a line for each property
    Ent.Button "Ent.Reset_object", "Reset all Object settings", "394,588,592,612", "Ent.ResetPick", "Object"
 end Ent.ObjectPage
+
+-- the Shape page: what a whole kind is drawn with. Three sources, one at a time; the game's own with "Take all off this one"
+command Ent.ShapePage
+   local tItem, i
+   put empty into sDraft
+   put empty into sAuto
+   put empty into sShapeOf
+   put "made" into sSource
+   put "Vehicles" into sGroup
+   put "box" into sSimple
+   Ent.Label "Ent.ShapeNow", "190,186,592,206", empty, kText, "left", "Shape"
+   Ent.Label "Ent.ShapeNote", "190,206,592,242", empty, kGlowYellow, "left", "Shape"
+   set the dontWrap of field "Ent.ShapeNote" to false
+   set the topMargin of field "Ent.ShapeNote" to 3
+   Ent.Button "Ent.Source_made", "Made models", "190,246,320,270", "Ent.SourcePick", "Shape"
+   Ent.Button "Ent.Source_simple", "Simple shapes", "326,246,456,270", "Ent.SourcePick", "Shape"
+   Ent.Button "Ent.Source_script", "Own script", "462,246,592,270", "Ent.SourcePick", "Shape"
+   Ent.PickList "Ent.ShapeGroups", "190,276,346,508", "Ent.GroupPick"
+   Ent.PickList "Ent.ShapeNames", "352,276,592,508", "Ent.NamePick"
+   Ent.PickList "Ent.ShapeSimple", "190,276,346,372", "Ent.SimplePick"
+   set the text of field "Ent.ShapeSimple" to "box" & return & "prism" & return & "pyramid" & return & "sphere"
+   repeat with i = 1 to 3
+      Ent.Label "Ent.ShapeWord_" & i, "352," & (248 + i * 28) & ",436," & (270 + i * 28), empty, kText, "right", "Shape"
+      Ent.Field "Ent.ShapeNumber_" & i, "442," & (248 + i * 28) & ",502," & (270 + i * 28), "Shape"
+      set the dontWrap of field ("Ent.ShapeNumber_" & i) to true
+      set the autoTab of field ("Ent.ShapeNumber_" & i) to false
+      set the topMargin of field ("Ent.ShapeNumber_" & i) to 7
+      Ent.TypedField "Ent.ShapeNumber_" & i, "Ent.NumberTyped", i
+   end repeat
+   Ent.Label "Ent.ShapeHint", "352,360,592,382", "Only the proportions count: the size is the game's.", kDim, "left", "Shape"
+   -- typed into like an editor: Return is a new line, so not Ent.TypedField
+   Ent.Field "Ent.ShapeScript", "190,276,592,480", "Shape"
+   set the textFont of field "Ent.ShapeScript" to "Courier New"
+   set the textSize of field "Ent.ShapeScript" to 11
+   set the dontWrap of field "Ent.ShapeScript" to true
+   set the vScrollbar of field "Ent.ShapeScript" to true
+   set the autoTab of field "Ent.ShapeScript" to false
+   set the script of field "Ent.ShapeScript" to "on openField" & return & "   Ent.Typing true" & return & "end openField" & return & \
+         "on closeField" & return & "   Ent.Typing false" & return & "end closeField" & return & "on exitField" & return & "   Ent.Typing false" & return & "end exitField"
+   Ent.Button "Ent.ShapeUse", "Use this script", "190,484,320,508", "Ent.ScriptPick", "Shape"
+   Ent.Label "Ent.ShapeScriptHint", "326,484,592,508", "It runs when you click, never by itself", kDim, "left", "Shape"
+   Ent.ScriptBox "Shape", "_shape"
+   set the vScrollbar of field "Ent.Script_shape" to true      -- an own script is a line for each of its lines
+   set the text of field "Ent.Clear_shape" to "The game's own shape"
+   Ent.Button "Ent.Reset_shape", "Reset all shapes", "394,588,592,612", "Ent.ResetPick", "Shape"
+end Ent.ShapePage
+
+command Ent.PickList pName, pRect, pDoes
+   Ent.Field pName, pRect, "Shape"
+   set the lockText of field pName to true
+   set the listBehavior of field pName to true
+   set the autoHilite of field pName to true
+   set the traversalOn of field pName to false
+   set the dontWrap of field pName to true
+   set the vScrollbar of field pName to true
+   set the hiliteColor of field pName to kPink      -- as Ent.List: dark words on blue are hard to read
+   set the script of field pName to "on mouseDown" & return & "end mouseDown" & return & "on mouseUp" & return & "   " & pDoes && "the hilitedText of me" & return & "end mouseUp"
+end Ent.PickList
 
 -- the properties with a control. Not opaque (the owner, 18 Dec: left out for now, objects of one color are drawn together in one
 -- graphic); Entity.SetGraphic still takes it
@@ -593,12 +655,12 @@ end Ent.Tick
 on Ent.Refresh
    local tKinds, tState
    put Ent.Ask("Player.FxKinds") into tKinds
-   put sWho & return & the keys of sOpen & return & tKinds & return & Ent.EffectState() & return & Ent.OpenIds() into tState
+   put sWho & return & the keys of sOpen & return & tKinds & return & Ent.EffectState() & return & Ent.OpenIds() & return & Ent.SwapState(tKinds) into tState
    if tState is not sSeen then
       put tState into sSeen
       Ent.FillList tKinds
       Ent.Show
-   else if sTab is "Action" or sTab is "Shape" then
+   else if sTab is "Action" then
       Ent.ShowFacts
    else if sTab is "Object" then
       Ent.ShowPoints
@@ -632,6 +694,16 @@ function Ent.OpenIds
    return tOut
 end Ent.OpenIds
 
+-- the kinds the game swapped itself so far
+function Ent.SwapState pKinds
+   local tLine, tOut
+   set the itemDelimiter to tab
+   repeat for each line tLine in pKinds
+      if Shape.Swaps(item 1 of tLine) then put item 1 of tLine & return after tOut
+   end repeat
+   return tOut
+end Ent.SwapState
+
 command Ent.FillList pKinds
    local tText, tLine, tKind, tId, tLit, tN, i, tScroll
    put empty into sLines
@@ -644,7 +716,9 @@ command Ent.FillList pKinds
    put "all" & return into sLines
    repeat for each line tLine in pKinds
       put item 1 of tLine into tKind
-      put Ent.Mark("kind:" & tKind) & tKind && "(" & item 2 of tLine & ")" & return after tText
+      put Ent.Mark("kind:" & tKind) & tKind && "(" & item 2 of tLine & ")" after tText
+      if Shape.Swaps(tKind) then put " ~" after tText
+      put return after tText
       put "kind:" & tKind & return after sLines
       if sOpen[tKind] is not true then next repeat
       repeat for each line tId in Ent.Ask("Player.FxObjects", tKind)
@@ -688,6 +762,7 @@ function Ent.Mark pWho
    repeat for each item tE in Graphic.Names()
       if Entity.GetGraphic(pWho, tE) is not empty then return "* "
    end repeat
+   if Entity.GetShape(pWho) is not empty then return "* "
    return empty
 end Ent.Mark
 
@@ -700,6 +775,8 @@ command Ent.Show
       Ent.ShowEffect
    else if sTab is "Object" then
       Ent.ShowObject
+   else if sTab is "Shape" then
+      Ent.ShowShape
    else
       Ent.ShowFacts
    end if
@@ -742,7 +819,8 @@ command Ent.ShowTop
    -- hidden in the game, it still shows here
    put Graphic.Sig(sWho, true) into tV
    if tV is not empty then put "|" & tV & "|id:" & Ent.NameShown(tId) after tKey
-   put sWho & return & tId & return & tKey into tNow
+   put Vibe.Mesh(Entity.Get(tId, "mesh")) into tV
+   put sWho & return & tId & return & tKey & return & tV["count"] && tV["edgeCount"] & return & Entity.GetShape("kind:" & Entity.Get(tId, "mesh")) into tNow
    if tNow is sPreviewed then exit Ent.ShowTop
    put tNow into sPreviewed
    dispatch "Player.FxStyle" to sPlayer with the long id of graphic "Ent.Preview" of me, tKey
@@ -775,6 +853,7 @@ function Ent.PreviewPoints pId
       put y * tCP + (z * tC - x * tS) * tSP * -1 into v
       put u into tX[i]
       put v into tY[i]
+      if i > tMesh["shown"] and tMesh["shown"] is a number then next repeat      -- only there to be hit (Entity.SetShape)
       if i is 1 then
          put u into tL
          put u into tR
@@ -1021,9 +1100,9 @@ function Ent.ObjectLines
    return char 1 to -2 of tOut
 end Ent.ObjectLines
 
--- Action and Shape tell what the engine knows; they change nothing yet
+-- Action tells what the engine knows; it changes nothing yet
 command Ent.ShowFacts
-   local tId, tOut, tMesh, tProp, tV
+   local tId, tOut, tProp, tV
    if sTab is "?" then
       Ent.Say "Ent.Facts_Help", Ent.HelpText()
       exit Ent.ShowFacts
@@ -1034,7 +1113,6 @@ command Ent.ShowFacts
       Ent.Say "Ent.Facts_" & sTab, "Nothing in the game for this one now."
       exit Ent.ShowFacts
    end if
-   if sTab is "Action" then
       put "Position" & tab & Ent.Round(Entity.GetPosition(tId)) & return after tOut
       put "Turned" & tab & Ent.Round(Entity.GetRotation(tId)) & return after tOut
       put "Turning" & tab & Ent.Round(Entity.GetRotationSpeed(tId)) & return after tOut
@@ -1044,17 +1122,314 @@ command Ent.ShowFacts
          if tV is empty then put "-" into tV
          put tProp & tab & tV & return after tOut
       end repeat
-   else
-      put Vibe.Mesh(Entity.Get(tId, "mesh")) into tMesh
-      put "Mesh" & tab & Entity.Get(tId, "mesh") & return after tOut
-      put "Color" & tab & Entity.Get(tId, "color") & return after tOut
-      put "Radius" & tab & Ent.Round(Entity.Get(tId, "radius")) & return after tOut
-      put "Points" & tab & tMesh["count"] & return after tOut
-      put "Lines" & tab & tMesh["edgeCount"] & return after tOut
-   end if
    put return & "Only shown for now; nothing here can be changed yet." after tOut
    Ent.Say "Ent.Facts_" & sTab, tOut
 end Ent.ShowFacts
+
+-------------------------------------------------------------------- the Shape page (Entity.SetShape)
+
+-- the kind it is about: the picked one, or the picked object's; empty: none
+function Ent.ShapeKind
+   if sWho begins with "kind:" then return char 6 to -1 of sWho
+   if sWho begins with "object:" then return Entity.Get(char 8 to -1 of sWho, "mesh")
+   return empty
+end Ent.ShapeKind
+
+command Ent.ShowShape
+   local tKind, tShape, tText, tMesh, tV, i, tChanged
+   put Ent.ShapeKind() into tKind
+   put Entity.GetShape("kind:" & tKind) into tShape
+   -- what was being written stays with its kind
+   if sShapeOf is not empty then put the text of field "Ent.ShapeScript" of me into sDraft[sShapeOf]
+   put (tKind is not sShapeOf) into tChanged
+   put tKind into sShapeOf
+   if tKind is empty then
+      Ent.Say "Ent.ShapeNow", "Pick a kind on the left, or click an object in the game."
+   else
+      put Vibe.Mesh(tKind) into tMesh
+      put "Every" && tKind & ":" && Ent.ShapeWords(tShape) & "," && tMesh["edgeCount"] && "lines, radius" && round(tMesh["radius"], 1) into tText
+      Ent.Say "Ent.ShapeNow", tText
+   end if
+   put empty into tText
+   if tKind is not empty then
+      if sSource is "script" then put "An own script is not kept yet: gone at a new level, Reset or the next start. To keep it, copy its lines into Game.OnStart." into tText
+      if Shape.Swaps(tKind) then
+         put "~ Locked: this game swaps this shape itself while it plays." into tText
+         if tShape is not empty then
+            put " The game's own shape (below) takes yours off." after tText
+         end if
+      else if tText is empty and Ent.Ask("Player.SwapsShapes") is true then
+         put "This game swaps some shapes itself while it plays. They get a ~ in the list, and are locked, once it has." into tText
+      end if
+   end if
+   Ent.Say "Ent.ShapeNote", tText
+   set the toolTip of field "Ent.ShapeNote" of me to empty
+   -- another kind: the source its shape is from, its own numbers
+   if tChanged and tShape is not empty then
+      if tShape contains return then
+         put "script" into sSource
+      else
+         set the itemDelimiter to ":"
+         if item 1 of tShape is "gen" then
+            put "made" into sSource
+            put item 2 of tShape into tV
+            set the itemDelimiter to "/"
+            put item 1 of tV into sGroup
+         else
+            put "simple" into sSource
+            put item 1 of tShape into sSimple
+         end if
+      end if
+   end if
+   Ent.Lit "Ent.Source_made", (sSource is "made")
+   Ent.Lit "Ent.Source_simple", (sSource is "simple")
+   Ent.Lit "Ent.Source_script", (sSource is "script")
+   Ent.ShapeParts "made", "Ent.ShapeGroups,Ent.ShapeNames"
+   Ent.ShapeParts "simple", "Ent.ShapeSimple,Ent.ShapeWord_1,Ent.ShapeWord_2,Ent.ShapeWord_3,Ent.ShapeNumber_1,Ent.ShapeNumber_2,Ent.ShapeNumber_3,Ent.ShapeHint"
+   Ent.ShapeParts "script", "Ent.ShapeScript,Ent.ShapeUse,Ent.ShapeScriptHint"
+   switch sSource
+      case "made"
+         put Ent.Ask("Player.ShapeTools") into tText
+         if tText is true then
+            put Shape.Groups() into tText
+            replace comma with return in tText
+            Ent.Say "Ent.ShapeGroups", tText
+            put Shape.Names(sGroup) into tText
+            replace comma with return in tText
+            Ent.Say "Ent.ShapeNames", tText
+         else
+            Ent.Say "Ent.ShapeGroups", "(the makers are not here)"
+            Ent.Say "Ent.ShapeNames", empty
+         end if
+         Ent.HiliteText "Ent.ShapeGroups", sGroup
+         put empty into tV
+         if tShape begins with "gen:" & sGroup & "/" then put char (the number of chars of sGroup + 6) to -1 of tShape into tV
+         Ent.HiliteText "Ent.ShapeNames", tV
+         break
+      case "simple"
+         Ent.HiliteText "Ent.ShapeSimple", sSimple
+         put Ent.SimpleNumbers(tShape) into tV
+         set the itemDelimiter to comma
+         repeat with i = 1 to 3
+            Ent.Say "Ent.ShapeWord_" & i, toUpper(char 1 of item i of Shape.Numbers(sSimple)) & char 2 to -1 of item i of Shape.Numbers(sSimple)
+            Ent.Say "Ent.ShapeNumber_" & i, item i of tV
+         end repeat
+         break
+   end switch
+   -- the script field: what was written for this kind, else its shape now as a script
+   if tKind is not empty then
+      if sDraft[tKind] is empty or sDraft[tKind] is sAuto[tKind] then
+         put Ent.AsScript(tShape) into sAuto[tKind]
+         put sAuto[tKind] into sDraft[tKind]
+      end if
+      Ent.SayExactly "Ent.ShapeScript", sDraft[tKind]
+   else
+      Ent.SayExactly "Ent.ShapeScript", empty
+   end if
+   Ent.SayExactly "Ent.Script_shape", Ent.ShapeLines()
+   Ent.ShowLock Ent.ShapeLocked()
+end Ent.ShowShape
+
+-- true: the game swaps this kind's mesh itself, so a shape of the user's would come and go
+function Ent.ShapeLocked
+   local tKind
+   put Ent.ShapeKind() into tKind
+   return tKind is not empty and Shape.Swaps(tKind)
+end Ent.ShapeLocked
+
+-- dimmed, and nothing to type in or pick; only "The game's own shape", Copy and Reset still work
+command Ent.ShowLock pOn
+   local tName, tInk
+   put kText into tInk
+   if pOn then put kDim into tInk
+   set the itemDelimiter to comma
+   repeat for each item tName in "Ent.Source_made,Ent.Source_simple,Ent.Source_script,Ent.ShapeUse,Ent.ShapeGroups,Ent.ShapeNames,Ent.ShapeSimple,Ent.ShapeNumber_1,Ent.ShapeNumber_2,Ent.ShapeNumber_3,Ent.ShapeScript"
+      if the foregroundColor of field tName of me is not tInk then set the foregroundColor of field tName of me to tInk
+      if tName is among the items of "Ent.ShapeGroups,Ent.ShapeNames,Ent.ShapeSimple" then
+         if the autoHilite of field tName of me is pOn then
+            set the autoHilite of field tName of me to not pOn
+         end if
+      else if tName begins with "Ent.ShapeNumber" or tName is "Ent.ShapeScript" then
+         if the lockText of field tName of me is not pOn then
+            set the lockText of field tName of me to pOn
+            set the traversalOn of field tName of me to not pOn
+         end if
+      end if
+   end repeat
+   -- the source shown stays lit only while it can be used
+   if pOn then
+      repeat for each item tName in "made,simple,script"
+         Ent.Lit "Ent.Source_" & tName, false
+      end repeat
+   end if
+end Ent.ShowLock
+
+command Ent.ShapeParts pSource, pFields
+   local tName
+   set the itemDelimiter to comma
+   repeat for each item tName in pFields
+      if the visible of field tName of me is not (pSource is sSource) then set the visible of field tName of me to (pSource is sSource)
+   end repeat
+end Ent.ShapeParts
+
+command Ent.HiliteText pField, pText
+   local tN
+   put 0 into tN
+   if pText is not empty then put lineOffset(return & pText & return, return & the text of field pField of me & return) into tN
+   if the hilitedLine of field pField of me is not tN then set the hilitedLine of field pField of me to tN
+end Ent.HiliteText
+
+-- a shape in a few words
+function Ent.ShapeWords pShape
+   if pShape is empty then return "the game's own shape"
+   if pShape contains return then return "your own script"
+   if pShape begins with "gen:" then return char 5 to -1 of pShape
+   return pShape
+end Ent.ShapeWords
+
+-- the numbers of the simple shape shown: those set, else to begin with
+function Ent.SimpleNumbers pShape
+   if pShape begins with sSimple & ":" then return char (the number of chars of sSimple + 2) to -1 of pShape
+   switch sSimple
+      case "prism"
+         return "6,1,2"
+      case "pyramid"
+         return "4,1,2"
+      case "sphere"
+         return "1,5,8"
+   end switch
+   return "1,1,1"
+end Ent.SimpleNumbers
+
+-- a shape as a script that makes it: to read, copy and change
+function Ent.AsScript pShape
+   local tMakes, tName, tV
+   if pShape contains return then return pShape
+   set the itemDelimiter to ":"
+   put item 1 of pShape into tName
+   put item 2 of pShape into tV
+   if tName is "gen" then
+      set the itemDelimiter to "/"
+      put quote & item 2 of tV & quote into tMakes
+      switch item 1 of tV
+         case "Buildings"
+         case "Houses"
+            return "function Shape.Make pKind" & return & "   local tB" & return & "   put Bld.Make(" & tMakes & ") into tB" & return & "   return tB[" & quote & "mesh" & quote & "]" & return & "end Shape.Make"
+         case "Characters"
+            put "Fig.Make(" & tMakes & ")" into tMakes
+            break
+         default
+            put "Prop.Make(" & tMakes & ")" into tMakes
+      end switch
+      return "function Shape.Make pKind" & return & "   return" && tMakes & return & "end Shape.Make"
+   end if
+   if tName is not empty then
+      replace comma with ", " in tV
+      return "function Shape.Make pKind" & return & "   return Mesh." & toUpper(char 1 of tName) & char 2 to -1 of tName & "(" & tV & ")" & return & "end Shape.Make"
+   end if
+   return "-- gives back a mesh: y is down, the size does not matter" & return & "function Shape.Make pKind" & return & "   local tMesh, tTop" & return & \
+         "   put Mesh.Box(2, 1, 3) into tMesh" & return & "   put Mesh.Pyramid(4, 1, 1) into tTop" & return & \
+         "   -- turned 0,0,0 and moved up 1" & return & "   put Mesh.Transform(tTop, 0, 0, 0, 0, -1, 0) into tTop" & return & \
+         "   return Mesh.Merge(tMesh, tTop)" & return & "end Shape.Make"
+end Ent.AsScript
+
+-- the line for a game's script. A script of one's own is too long for a line: it goes in as a variable
+function Ent.ShapeLines
+   local tKind, tShape, tOut, tLine, tOne
+   put Ent.ShapeKind() into tKind
+   put Entity.GetShape("kind:" & tKind) into tShape
+   if tKind is empty or tShape is empty then return "-- nothing set here"
+   if tShape contains return then
+      put "local tShape" & return into tOut
+      repeat for each line tLine in tShape
+         put quote & tLine & quote into tOne
+         if tLine contains quote then
+            put tLine into tOne
+            replace quote with (quote && "& quote &" && quote) in tOne
+            put quote & tOne & quote into tOne
+         end if
+         put "put" && tOne && "& return after tShape" & return after tOut
+      end repeat
+      return tOut & "Entity.SetShape" && quote & "kind:" & tKind & quote & ", tShape"
+   end if
+   return "Entity.SetShape" && quote & "kind:" & tKind & quote & "," && quote & tShape & quote
+end Ent.ShapeLines
+
+-- a new shape for the kind; empty: the game's own
+command Ent.ShapeChange pShape
+   local tKind, tWhy
+   put Ent.ShapeKind() into tKind
+   if tKind is empty then
+      Ent.Tell "pick a kind first"
+      exit Ent.ShapeChange
+   end if
+   if pShape is not empty and Ent.ShapeLocked() then
+      Ent.Tell "locked: the game swaps it"
+      Ent.Show
+      exit Ent.ShapeChange
+   end if
+   Entity.SetShape "kind:" & tKind, pShape
+   put the result into tWhy
+   if tWhy is empty then
+      dispatch "Player.ShapeKeep" to sPlayer with "kind:" & tKind
+      dispatch "Player.Redraw" to sPlayer
+      put empty into sSeen
+   end if
+   Ent.Refresh
+   Ent.Show
+   -- after the showing: a script's fault can be long, so it takes the note's place until the next change
+   if tWhy is not empty then
+      Ent.Say "Ent.ShapeNote", "Not changed:" && char (offset(":", tWhy) + 2) to -1 of tWhy
+      set the toolTip of field "Ent.ShapeNote" of me to the text of field "Ent.ShapeNote" of me      -- two lines fit
+   end if
+end Ent.ShapeChange
+
+on Ent.SourcePick pSource
+   if Ent.ShapeLocked() then exit Ent.SourcePick
+   put pSource into sSource
+   Ent.Show
+end Ent.SourcePick
+
+on Ent.GroupPick pGroup
+   if pGroup is empty or pGroup begins with "(" or Ent.ShapeLocked() then exit Ent.GroupPick
+   put pGroup into sGroup
+   set the vScroll of field "Ent.ShapeNames" of me to 0
+   Ent.Show
+end Ent.GroupPick
+
+on Ent.NamePick pName
+   if pName is not empty then Ent.ShapeChange "gen:" & sGroup & "/" & pName
+end Ent.NamePick
+
+on Ent.SimplePick pName
+   if pName is empty or Ent.ShapeLocked() then exit Ent.SimplePick
+   put pName into sSimple
+   Ent.ShapeChange sSimple & ":" & Ent.SimpleNumbers(empty)
+end Ent.SimplePick
+
+on Ent.NumberTyped pN, pText
+   local tV
+   put false into gEntTyping
+   set the itemDelimiter to comma
+   put Ent.SimpleNumbers(Entity.GetShape("kind:" & Ent.ShapeKind())) into tV
+   put word 1 of pText into pText
+   if pText is item pN of tV then exit Ent.NumberTyped
+   put pText into item pN of tV
+   Ent.ShapeChange sSimple & ":" & tV
+end Ent.NumberTyped
+
+on Ent.ScriptPick
+   local tText
+   put the text of field "Ent.ShapeScript" of me into tText
+   focus on nothing
+   put false into gEntTyping
+   if tText is empty then
+      Ent.Say "Ent.ShapeNote", "Not changed: there is no script"
+      exit Ent.ScriptPick
+   end if
+   if not (tText contains return) then put return after tText
+   Ent.ShapeChange tText
+end Ent.ScriptPick
 
 function Ent.Round pNumbers
    local i
@@ -1069,12 +1444,13 @@ end Ent.Round
 function Ent.HelpText
    return "The list: all objects, then each kind (its mesh). A click on a kind lists its objects, a second click folds them up again." & return & return & \
          "Or click an object in the game while it stands still. The same place again: the next one there." & return & return & \
-         "* before a name: something is set on it." & return & return & \
+         "* before a name: something is set on it. ~ after a name: the game swaps that shape itself, so its Shape tab is locked." & return & return & \
          "One object wins over its kind, a kind over all objects. WORDS, SHOTS and PARTICLES are on their own." & return & return & \
          "On, Off, or Not set: not set takes what its kind or all objects have." & return & return & \
          "Everything is seen in the game at once and kept for this game. An object's own effects are kept by its id: in a game that makes its objects at random the same id may be another one next time." & return & return & \
          "The lines at the bottom are the same thing for the game's script: put them in Game.OnStart." & return & return & \
          "Object: an x beside a property means it is set on this one; a click on the x takes it off. Visible only hides: the object still moves and is still hit. Disabled changes only how a shown name looks. Show name shows the label, or the name when there is none. Markers show when Marker drawn is on; with Line size 0 only they are left. Marker shape takes a name or points of your own, such as -1,0 0,-1 1,0 (0,0 is the corner; / lifts the pen; each stroke is closed)." & return & return & \
+         "Shape: every object of the kind is drawn with another shape, as big as the game's own; it moves and is hit as before. A made model, a simple shape, or a script of your own that gives back a mesh. More lines, slower: 60 cars take three times as long to draw as 60 boxes. Models and simple shapes are kept for this game; your own script not yet: copy its lines." & return & return & \
          "Effects cost speed. Play shows it: the game window has its frames a second." & return & return & \
          "Escape closes this window."
 end Ent.HelpText
@@ -1292,6 +1668,8 @@ end Ent.ChoicePick
 on Ent.CopyPick pPage
    if pPage is "object" then
       set the clipboardData["text"] to Ent.ObjectLines()
+   else if pPage is "shape" then
+      set the clipboardData["text"] to Ent.ShapeLines()
    else
       set the clipboardData["text"] to Ent.ScriptLine()
    end if
@@ -1299,6 +1677,10 @@ on Ent.CopyPick pPage
 end Ent.CopyPick
 
 on Ent.ClearPick pPage
+   if pPage is "shape" then
+      Ent.ShapeChange empty
+      exit Ent.ClearPick
+   end if
    if pPage is "object" then
       Entity.ClearGraphic sWho
       dispatch "Player.GfxKeep" to sPlayer with sWho
@@ -1314,7 +1696,7 @@ end Ent.ClearPick
 on Ent.ResetPick pPage
    local tName
    put "Ent.Reset" into tName
-   if pPage is "object" then put "Ent.Reset_object" into tName
+   if pPage is among the items of "object,shape" then put "Ent.Reset_" & pPage into tName      -- the Effects page's sends its whole name
    if the text of field tName of me is not "Sure? Click again" then
       Ent.Say tName, "Sure? Click again"
       send "Ent.ResetCalm" to me in 4 seconds
@@ -1323,6 +1705,8 @@ on Ent.ResetPick pPage
    Ent.ResetCalm
    if pPage is "object" then
       dispatch "Player.GfxReset" to sPlayer
+   else if pPage is "shape" then
+      dispatch "Player.ShapeReset" to sPlayer
    else
       dispatch "Player.FxReset" to sPlayer
    end if
@@ -1333,6 +1717,7 @@ end Ent.ResetPick
 on Ent.ResetCalm
    Ent.Say "Ent.Reset", "Reset this game's effects"
    Ent.Say "Ent.Reset_object", "Reset all Object settings"
+   Ent.Say "Ent.Reset_shape", "Reset all shapes"
 end Ent.ResetCalm
 
 on Ent.PlayPick

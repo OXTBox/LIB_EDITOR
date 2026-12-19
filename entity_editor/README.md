@@ -10,8 +10,9 @@ Layout: the owner's `Entity_Property_Inspector_Template` (kept in `LIB_LLMOUT/Re
 | File | `entity_editor.livecodescript`: built by code each time, by the Game Player's `Player.EntityEditor` |
 | Effects | works: the six effects with every setting LiveCode has for them |
 | Object | works: the properties of the graphic it is drawn with (below) |
-| Action, Shape | only tell what the engine knows; nothing to change yet |
-| Kept | per game, `LIB_CONFIG` sections `effects_<game>` and `object_<game>`, when a slider is let go |
+| Shape | works: what a whole kind is drawn with (below) |
+| Action | only tells what the engine knows; nothing to change yet |
+| Kept | per game, `LIB_CONFIG` sections `effects_<game>`, `object_<game>` and `shapes_<game>`, when a slider is let go. An own script for a shape is **not kept yet**: gone at a new level, Reset or the next start |
 | xRay | not there (raylib draws, not LiveCode) |
 
 ## The same from a script
@@ -58,7 +59,31 @@ opaque. Painting is not in it (60 names are 60 graphics to paint), and dashes an
 
 `Entity.GetGraphic`, `Entity.ShownGraphic`, `Entity.ClearGraphic`: ENGINE_CONTRACT.md, section 4.
 
+## The Shape tab (19 Dec)
+
+```
+Entity.SetShape "kind:Rock", "gen:Vehicles/car"      -- a made model of iGame3D XT's Tools: 19 groups
+Entity.SetShape "kind:Rock", "box:2,1,3"             -- box, prism, pyramid, sphere: only the proportions count
+Entity.SetShape "kind:Rock", tShape                  -- a script with function Shape.Make pKind that gives back a mesh
+Entity.SetShape "kind:Rock", empty                   -- the game's own again
+```
+
+- A whole kind only. A picked object shows and changes its kind's.
+- As big as fits in the ball of the game's own mesh, so radius and collisions stay. Middle on middle; a mesh that stands on its 0 (a tree) foot on foot.
+- The made models have lines and no faces: the laser hits the faces of the game's own mesh, not drawn; Hiding does not thin them out. Simple
+  shapes, and a script's mesh with faces, are hit and hidden as they are.
+- The line may stand at the top of `Game.OnStart`, before the mesh is defined: the shape waits for it.
+- The game may define its mesh again: the shape stays, as big as the new one.
+- Own script: run when Use is clicked, in a stack nobody sees. What is wrong with it is told and the shape before stays. A script that never
+  ends hangs the game: nothing stops it.
+- `~` in the list: the game gave an object of this kind another mesh, or this one to another (`Entity.SetMesh`). Dead Days, Vector Toss and
+  Meadow Marsh animate so, a kind for each picture: a shape on one of them would come
+  and go, so the tab is locked for a marked kind (the owner, 19 Dec); only "The game's own shape" still works, for one set before the swap was seen.
+- Speed, script time, 60 objects: set 0.3 to 9 ms. A frame: box 14 ms, robot 23, car 40, sphere of 72 lines 46, `gen:Shapes/sphere` (380 lines) 220.
+
+`Entity.GetShape`, `Entity.ClearShape`: ENGINE_CONTRACT.md, section 4.
+
 LiveCode takes only three blend modes on these effects (normal, multiply, colorDodge); any other name quietly becomes normal
 (measured in 9.6.3 and OXT-Beyond), so only those are offered.
 
-Tests: `tests/entity_effects_headless.txt` and `tests/entity_graphic_headless.txt` (the calls), `tests/entity_editor_headless.txt` (the window with the real Game Player). `tests/pick_games.sh`: picking in seven real games; `tests/pick_speed_headless.txt`: how long a pick takes.
+Tests: `tests/entity_effects_headless.txt` and `tests/entity_graphic_headless.txt` (the calls), `tests/entity_editor_headless.txt` (the window with the real Game Player). `tests/entity_shape_headless.txt`, `tests/entity_shape_skin_headless.txt`, `tests/shape_games.sh` (ten real games), `tests/shape_speed_headless.txt` (run it alone): shapes. `tests/pick_games.sh`: picking in seven real games; `tests/pick_speed_headless.txt`: how long a pick takes.
