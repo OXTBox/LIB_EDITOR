@@ -36,6 +36,7 @@ try
    Config.Set "screens", "hiding", 0
    Config.Clear "effects_T113"
    Config.Clear "object_T113"
+   Config.Clear "shapes_T113"
    Config.Clear "neon"
    Config.Clear "neon_T113"
    dispatch "Player.Start" to tS
@@ -164,6 +165,7 @@ try
    put ck("a click on car: set, in the preview, marked, its line", Entity.GetShape("kind:Rock") & "/" & (the points of graphic "Ent.Preview" of tE is not tA) & "/" & (T113.List() contains "* Rock (3)") & "/" & the text of field "Ent.Script_shape" of tE, "gen:Vehicles/car/true/true/Entity.SetShape " & quote & "kind:Rock" & quote & ", " & quote & "gen:Vehicles/car" & quote) & return after tLog
    dispatch "Player.Draw" to tS
    put ck("and in the game", RenderMeshPoints("Rock", tId) is not tWas2, true) & return after tLog
+   put ck("kept for this game", Config.Get("shapes_T113", "kind:Rock|shape"), "gen:Vehicles/car") & return after tLog
    send "mouseUp" to field "Ent.Source_script" of tE
    put ck("the car as a script", (the text of field "Ent.ShapeScript" of tE contains ("return Prop.Make(" & quote & "car" & quote & ")")) & "/" & the visible of field "Ent.ShapeScript" of tE & "/" & the visible of field "Ent.ShapeNames" of tE, "true/true/false") & return after tLog
    set the text of field "Ent.ShapeScript" of tE to "function Shape.Make pKind" & return & "   return Mesh.Box(1," & return & "end Shape.Make"
@@ -172,7 +174,7 @@ try
    dispatch "Ent.ListPick" to tE with T113.LineOf("Tree")
    put ck("another kind: its own script field", the text of field "Ent.ShapeScript" of tE contains "Mesh.Merge", true) & return after tLog
    send "mouseUp" to field "Ent.ShapeUse" of tE
-   put ck("the script to begin with works", Entity.GetShape("kind:Tree") contains "Mesh.Merge", true) & return after tLog
+   put ck("the script to begin with works, it is not kept", (Entity.GetShape("kind:Tree") contains "Mesh.Merge") & "/" & Config.Get("shapes_T113", "kind:Tree|shape"), "true/") & return after tLog
    -- the lines to copy are a script that gives the same shape
    put Entity.GetShape("kind:Tree") into tA
    Entity.ClearShape "kind:Tree"
@@ -198,7 +200,14 @@ try
    Entity.SetMesh tId2, "Rock"
    dispatch "Ent.Refresh" to tE
    put ck("the game swapped: both marked, the tab says so", (T113.List() contains "Rock (3) ~") & "/" & (T113.List() contains "Tree (2) ~") & "/" & (the text of field "Ent.ShapeNote" of tE contains "swaps this shape itself"), "true/true/true") & return after tLog
+   put ck("locked: nothing to type in", (the text of field "Ent.ShapeNote" of tE contains "Locked") & the lockText of field "Ent.ShapeNumber_1" of tE & the lockText of field "Ent.ShapeScript" of tE, "truetruetrue") & return after tLog
+   dispatch "Ent.NamePick" to tE with "car"
+   dispatch "Ent.NumberTyped" to tE with 1, "5"
+   dispatch "Ent.SimplePick" to tE with "box"
+   send "mouseUp" to field "Ent.ShapeUse" of tE
+   put ck("locked: nothing changes it", Entity.GetShape("kind:Rock") & "/" & Config.Get("shapes_T113", "kind:Rock|shape"), "prism:8,1,2/prism:8,1,2") & return after tLog
    send "mouseUp" to field "Ent.Clear_shape" of tE
+   put ck("but it can be taken off, kept no more", Entity.GetShape("kind:Rock") & "/" & Config.Get("shapes_T113", "kind:Rock|shape"), "/") & return after tLog
    put ck("The game's own shape: back", Entity.GetShape("kind:Rock") & "/" & (RenderMeshPoints("Rock", tId) is tWas2), "/true") & return after tLog
    send "mouseUp" to field "Ent.Reset_shape" of tE
    send "mouseUp" to field "Ent.Reset_shape" of tE
@@ -206,6 +215,7 @@ try
    -- the checks below count on a game that has swapped nothing
    Shape.Begin
    dispatch "Ent.ListPick" to tE with T113.LineOf("Rock")
+   put ck("another game, no swap: open again", the lockText of field "Ent.ShapeNumber_1" of tE & the lockText of field "Ent.ShapeScript" of tE, "falsefalse") & return after tLog
    dispatch "Ent.TabPick" to tE with "?"
    dispatch "Ent.TabPick" to tE with "Effects"
    put Entity.Spawn("Tree",0,0,100,"orange") into tNew
@@ -511,7 +521,18 @@ try
    dispatch "Player.Start" to tS
    dispatch "Player.StopTimer" to tS
    Loading.Stop
-   put ck("started again: the user's is gone (not kept yet), the script's is on", Entity.GetShape("kind:T113New") & "/" & gMeshCache["T113New"]["edgeCount"], "gen:Vehicles/car/52") & return after tLog
+   put ck("started again: set by nobody's hand, not kept; the script's is on", Entity.GetShape("kind:T113New") & "/" & gMeshCache["T113New"]["edgeCount"], "gen:Vehicles/car/52") & return after tLog
+   Config.Set "shapes_T113", "kind:T113New|shape", "gen:Characters/robot"
+   Config.Set "shapes_T113", "kind:T113Later|shape", "box:1,2,1"
+   Config.Set "shapes_T113", "kind:T113Bad|shape", "function Shape.Make pKind"
+   Entity.SetMesh word 2 of line 1 of gSceneObjects, "Rock"
+   dispatch "Player.Start" to tS
+   dispatch "Player.StopTimer" to tS
+   Loading.Stop
+   put ck("started again: what was kept wins over the script's, one waits for its mesh, a script is never run", Entity.GetShape("kind:T113New") & "/" & gMeshCache["T113New"]["edgeCount"] & "/" & Entity.GetShape("kind:T113Later") & "/" & Entity.GetShape("kind:T113Bad"), "gen:Characters/robot/24/box:1,2,1/") & return after tLog
+   put ck("the swap seen before the restart is still known", Shape.Swaps("T113New"), true) & return after tLog
+   dispatch "Player.ShapeReset" to tS
+   put ck("Reset: kept ones gone, the script's on", Config.Keys("shapes_T113") & "/" & Entity.GetShape("kind:T113New"), "/gen:Vehicles/car") & return after tLog
    close stack "Play T113"
    put ck("the game's window closes: the editor with it", tA & "/" & (there is a stack "Entity_Editor"), "true/false") & return after tLog
    Screens.MenuDataRoots empty

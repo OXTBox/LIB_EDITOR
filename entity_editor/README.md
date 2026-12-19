@@ -12,7 +12,7 @@ Layout: the owner's `Entity_Property_Inspector_Template` (kept in `LIB_LLMOUT/Re
 | Object | works: the properties of the graphic it is drawn with (below) |
 | Shape | works: what a whole kind is drawn with (below) |
 | Action | only tells what the engine knows; nothing to change yet |
-| Kept | per game, `LIB_CONFIG` sections `effects_<game>` and `object_<game>`, when a slider is let go. Shapes are **not kept yet**: gone at a new level, Reset or the next start |
+| Kept | per game, `LIB_CONFIG` sections `effects_<game>`, `object_<game>` and `shapes_<game>`, when a slider is let go. An own script for a shape is **not kept yet**: gone at a new level, Reset or the next start |
 | xRay | not there (raylib draws, not LiveCode) |
 
 ## The same from a script
@@ -77,7 +77,8 @@ Entity.SetShape "kind:Rock", empty                   -- the game's own again
 - Own script: run when Use is clicked, in a stack nobody sees. What is wrong with it is told and the shape before stays. A script that never
   ends hangs the game: nothing stops it.
 - `~` in the list: the game gave an object of this kind another mesh, or this one to another (`Entity.SetMesh`). Dead Days, Vector Toss and
-  Meadow Marsh animate so, a kind for each picture: a shape on one of them comes and goes.
+  Meadow Marsh animate so, a kind for each picture: a shape on one of them would come
+  and go, so the tab is locked for a marked kind (the owner, 19 Dec); only "The game's own shape" still works, for one set before the swap was seen.
 - Speed, script time, 60 objects: set 0.3 to 9 ms. A frame: box 14 ms, robot 23, car 40, sphere of 72 lines 46, `gen:Shapes/sphere` (380 lines) 220.
 
 `Entity.GetShape`, `Entity.ClearShape`: ENGINE_CONTRACT.md, section 4.

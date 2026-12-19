@@ -1152,11 +1152,14 @@ command Ent.ShowShape
    end if
    put empty into tText
    if tKind is not empty then
-      put "Not kept yet: gone at a new level, Reset or the next start. To keep it, copy its line into Game.OnStart." into tText
+      if sSource is "script" then put "An own script is not kept yet: gone at a new level, Reset or the next start. To keep it, copy its lines into Game.OnStart." into tText
       if Shape.Swaps(tKind) then
-         put "~ This game swaps this shape itself while it plays: yours shows only while an object is" && tKind into tText
-      else if Ent.Ask("Player.SwapsShapes") is true then
-         put "This game swaps some shapes itself while it plays. They get a ~ in the list once it has." into tText
+         put "~ Locked: this game swaps this shape itself while it plays." into tText
+         if tShape is not empty then
+            put " The game's own shape (below) takes yours off." after tText
+         end if
+      else if tText is empty and Ent.Ask("Player.SwapsShapes") is true then
+         put "This game swaps some shapes itself while it plays. They get a ~ in the list, and are locked, once it has." into tText
       end if
    end if
    Ent.Say "Ent.ShapeNote", tText
@@ -1224,7 +1227,42 @@ command Ent.ShowShape
       Ent.SayExactly "Ent.ShapeScript", empty
    end if
    Ent.SayExactly "Ent.Script_shape", Ent.ShapeLines()
+   Ent.ShowLock Ent.ShapeLocked()
 end Ent.ShowShape
+
+-- true: the game swaps this kind's mesh itself, so a shape of the user's would come and go
+function Ent.ShapeLocked
+   local tKind
+   put Ent.ShapeKind() into tKind
+   return tKind is not empty and Shape.Swaps(tKind)
+end Ent.ShapeLocked
+
+-- dimmed, and nothing to type in or pick; only "The game's own shape", Copy and Reset still work
+command Ent.ShowLock pOn
+   local tName, tInk
+   put kText into tInk
+   if pOn then put kDim into tInk
+   set the itemDelimiter to comma
+   repeat for each item tName in "Ent.Source_made,Ent.Source_simple,Ent.Source_script,Ent.ShapeUse,Ent.ShapeGroups,Ent.ShapeNames,Ent.ShapeSimple,Ent.ShapeNumber_1,Ent.ShapeNumber_2,Ent.ShapeNumber_3,Ent.ShapeScript"
+      if the foregroundColor of field tName of me is not tInk then set the foregroundColor of field tName of me to tInk
+      if tName is among the items of "Ent.ShapeGroups,Ent.ShapeNames,Ent.ShapeSimple" then
+         if the autoHilite of field tName of me is pOn then
+            set the autoHilite of field tName of me to not pOn
+         end if
+      else if tName begins with "Ent.ShapeNumber" or tName is "Ent.ShapeScript" then
+         if the lockText of field tName of me is not pOn then
+            set the lockText of field tName of me to pOn
+            set the traversalOn of field tName of me to not pOn
+         end if
+      end if
+   end repeat
+   -- the source shown stays lit only while it can be used
+   if pOn then
+      repeat for each item tName in "made,simple,script"
+         Ent.Lit "Ent.Source_" & tName, false
+      end repeat
+   end if
+end Ent.ShowLock
 
 command Ent.ShapeParts pSource, pFields
    local tName
@@ -1325,9 +1363,15 @@ command Ent.ShapeChange pShape
       Ent.Tell "pick a kind first"
       exit Ent.ShapeChange
    end if
+   if pShape is not empty and Ent.ShapeLocked() then
+      Ent.Tell "locked: the game swaps it"
+      Ent.Show
+      exit Ent.ShapeChange
+   end if
    Entity.SetShape "kind:" & tKind, pShape
    put the result into tWhy
    if tWhy is empty then
+      dispatch "Player.ShapeKeep" to sPlayer with "kind:" & tKind
       dispatch "Player.Redraw" to sPlayer
       put empty into sSeen
    end if
@@ -1341,12 +1385,13 @@ command Ent.ShapeChange pShape
 end Ent.ShapeChange
 
 on Ent.SourcePick pSource
+   if Ent.ShapeLocked() then exit Ent.SourcePick
    put pSource into sSource
    Ent.Show
 end Ent.SourcePick
 
 on Ent.GroupPick pGroup
-   if pGroup is empty or pGroup begins with "(" then exit Ent.GroupPick
+   if pGroup is empty or pGroup begins with "(" or Ent.ShapeLocked() then exit Ent.GroupPick
    put pGroup into sGroup
    set the vScroll of field "Ent.ShapeNames" of me to 0
    Ent.Show
@@ -1357,7 +1402,7 @@ on Ent.NamePick pName
 end Ent.NamePick
 
 on Ent.SimplePick pName
-   if pName is empty then exit Ent.SimplePick
+   if pName is empty or Ent.ShapeLocked() then exit Ent.SimplePick
    put pName into sSimple
    Ent.ShapeChange sSimple & ":" & Ent.SimpleNumbers(empty)
 end Ent.SimplePick
@@ -1399,13 +1444,13 @@ end Ent.Round
 function Ent.HelpText
    return "The list: all objects, then each kind (its mesh). A click on a kind lists its objects, a second click folds them up again." & return & return & \
          "Or click an object in the game while it stands still. The same place again: the next one there." & return & return & \
-         "* before a name: something is set on it. ~ after a name: the game swaps that shape itself." & return & return & \
+         "* before a name: something is set on it. ~ after a name: the game swaps that shape itself, so its Shape tab is locked." & return & return & \
          "One object wins over its kind, a kind over all objects. WORDS, SHOTS and PARTICLES are on their own." & return & return & \
          "On, Off, or Not set: not set takes what its kind or all objects have." & return & return & \
          "Everything is seen in the game at once and kept for this game. An object's own effects are kept by its id: in a game that makes its objects at random the same id may be another one next time." & return & return & \
          "The lines at the bottom are the same thing for the game's script: put them in Game.OnStart." & return & return & \
          "Object: an x beside a property means it is set on this one; a click on the x takes it off. Visible only hides: the object still moves and is still hit. Disabled changes only how a shown name looks. Show name shows the label, or the name when there is none. Markers show when Marker drawn is on; with Line size 0 only they are left. Marker shape takes a name or points of your own, such as -1,0 0,-1 1,0 (0,0 is the corner; / lifts the pen; each stroke is closed)." & return & return & \
-         "Shape: every object of the kind is drawn with another shape, as big as the game's own; it moves and is hit as before. A made model, a simple shape, or a script of your own that gives back a mesh. More lines, slower: 60 cars take three times as long to draw as 60 boxes. Not kept yet, not even to the next level: copy the line." & return & return & \
+         "Shape: every object of the kind is drawn with another shape, as big as the game's own; it moves and is hit as before. A made model, a simple shape, or a script of your own that gives back a mesh. More lines, slower: 60 cars take three times as long to draw as 60 boxes. Models and simple shapes are kept for this game; your own script not yet: copy its lines." & return & return & \
          "Effects cost speed. Play shows it: the game window has its frames a second." & return & return & \
          "Escape closes this window."
 end Ent.HelpText
