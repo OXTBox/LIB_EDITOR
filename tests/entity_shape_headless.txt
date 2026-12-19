@@ -105,8 +105,6 @@ try
    put P.Says(the result, "a whole kind only") after tBad
    Entity.SetShape "all", "box:1,1,1"
    put P.Says(the result, "a whole kind only") after tBad
-   Entity.SetShape "kind:Nothing", "box:1,1,1"
-   put P.Says(the result, "no mesh Nothing") after tBad
    Entity.SetShape "kind:Rock", "gen:Vehicles/rowboat"
    put P.Says(the result, "no made model Vehicles/rowboat") after tBad
    Entity.SetShape "kind:Rock", "box:1,0,1"
@@ -114,6 +112,17 @@ try
    Entity.SetShape "kind:Rock", "glitter"
    put P.Says(the result, "not a shape: glitter") after tBad
    put ck("what can't be", tBad, empty) & return after tLog
+   ---------------------------------------------------------------- set before the mesh is there
+   Entity.SetShape "kind:Later", "gen:Vehicles/car"
+   put the result & "/" & Mesh.Has("Later") into tS
+   Entity.SetShape "kind:Later", "gen:Characters/robot"
+   Mesh.Define "Later", Mesh.Box(10,10,10)
+   put ck("set before its mesh: remembered, on when it is defined", tS & "/" & gMeshCache["Later"]["edgeCount"] & "/" & round(gMeshCache["Later"]["radius"], 2) & "/" & P.Reach("Later"), "/false/24/8.66/true") & return after tLog
+   Entity.SetShape "kind:Later", empty
+   put ck("off: the game's own", gMeshCache["Later"]["edgeCount"], 12) & return after tLog
+   Entity.SetShape "kind:Never", "box:1,1,1"
+   Entity.SetShape "kind:Never", empty
+   put ck("off before there was a mesh: none is made", Mesh.Has("Never") & "/" & Entity.GetShape("kind:Never"), "false/") & return after tLog
    ---------------------------------------------------------------- swaps, and a new game
    put ck("no swap yet", Shape.Swaps("Rock") & Shape.Swaps("Tree"), "falsefalse") & return after tLog
    Entity.SetMesh tId, "Tree"

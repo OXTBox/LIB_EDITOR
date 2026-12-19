@@ -496,6 +496,22 @@ try
    dispatch "Player.EntityEditor" to tS
    dispatch "Player.StopTimer" to tS
    put (there is a stack "Entity_Editor") into tA
+   ---------------------------------------------------------------- a shape's line in a game's own script, above its mesh
+   if there is a stack "Entity_Editor" then close stack "Entity_Editor"
+   set the script of card 1 of stack "Play T113" to "on Game.OnStart" & cr & "Entity.SetShape " & quote & "kind:T113New" & quote & ", " & quote & "gen:Vehicles/car" & quote & cr & \
+         "Mesh.Define " & quote & "T113New" & quote & ", Mesh.Box(40,40,40)" & cr & "get Entity.Spawn(" & quote & "T113New" & quote & ",0,0,200," & quote & "orange" & quote & ")" & cr & "end Game.OnStart" & cr & "on Game.OnUpdate" & cr & "end Game.OnUpdate"
+   dispatch "Player.Start" to tS
+   dispatch "Player.StopTimer" to tS
+   Loading.Stop
+   put ck("Game.OnStart, the line before the mesh: drawn as a car", gMeshCache["T113New"]["edgeCount"] & "/" & (RenderMeshPoints("T113New", word 2 of line 1 of gSceneObjects) is not empty), "52/true") & return after tLog
+   Entity.SetShape "kind:T113New", "box:1,2,1"
+   dispatch "Player.ShapeReset" to tS
+   put ck("reset after the user's own: the game's car again", Entity.GetShape("kind:T113New") & "/" & gMeshCache["T113New"]["edgeCount"], "gen:Vehicles/car/52") & return after tLog
+   Entity.SetShape "kind:T113New", "box:1,2,1"
+   dispatch "Player.Start" to tS
+   dispatch "Player.StopTimer" to tS
+   Loading.Stop
+   put ck("started again: the user's is gone (not kept yet), the script's is on", Entity.GetShape("kind:T113New") & "/" & gMeshCache["T113New"]["edgeCount"], "gen:Vehicles/car/52") & return after tLog
    close stack "Play T113"
    put ck("the game's window closes: the editor with it", tA & "/" & (there is a stack "Entity_Editor"), "true/false") & return after tLog
    Screens.MenuDataRoots empty

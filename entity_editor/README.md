@@ -12,7 +12,7 @@ Layout: the owner's `Entity_Property_Inspector_Template` (kept in `LIB_LLMOUT/Re
 | Object | works: the properties of the graphic it is drawn with (below) |
 | Shape | works: what a whole kind is drawn with (below) |
 | Action | only tells what the engine knows; nothing to change yet |
-| Kept | per game, `LIB_CONFIG` sections `effects_<game>` and `object_<game>`, when a slider is let go. Shapes are **not kept yet** |
+| Kept | per game, `LIB_CONFIG` sections `effects_<game>` and `object_<game>`, when a slider is let go. Shapes are **not kept yet**: gone at a new level, Reset or the next start |
 | xRay | not there (raylib draws, not LiveCode) |
 
 ## The same from a script
@@ -72,6 +72,7 @@ Entity.SetShape "kind:Rock", empty                   -- the game's own again
 - As big as fits in the ball of the game's own mesh, so radius and collisions stay. Middle on middle; a mesh that stands on its 0 (a tree) foot on foot.
 - The made models have lines and no faces: the laser hits the faces of the game's own mesh, not drawn; Hiding does not thin them out. Simple
   shapes, and a script's mesh with faces, are hit and hidden as they are.
+- The line may stand at the top of `Game.OnStart`, before the mesh is defined: the shape waits for it.
 - The game may define its mesh again: the shape stays, as big as the new one.
 - Own script: run when Use is clicked, in a stack nobody sees. What is wrong with it is told and the shape before stays. A script that never
   ends hangs the game: nothing stops it.

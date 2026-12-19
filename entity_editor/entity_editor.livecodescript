@@ -311,6 +311,7 @@ command Ent.ShapePage
    Ent.Button "Ent.ShapeUse", "Use this script", "190,484,320,508", "Ent.ScriptPick", "Shape"
    Ent.Label "Ent.ShapeScriptHint", "326,484,592,508", "It runs when you click, never by itself", kDim, "left", "Shape"
    Ent.ScriptBox "Shape", "_shape"
+   set the vScrollbar of field "Ent.Script_shape" to true      -- an own script is a line for each of its lines
    set the text of field "Ent.Clear_shape" to "The game's own shape"
    Ent.Button "Ent.Reset_shape", "Reset all shapes", "394,588,592,612", "Ent.ResetPick", "Shape"
 end Ent.ShapePage
@@ -323,6 +324,7 @@ command Ent.PickList pName, pRect, pDoes
    set the traversalOn of field pName to false
    set the dontWrap of field pName to true
    set the vScrollbar of field pName to true
+   set the hiliteColor of field pName to kPink      -- as Ent.List: dark words on blue are hard to read
    set the script of field pName to "on mouseDown" & return & "end mouseDown" & return & "on mouseUp" & return & "   " & pDoes && "the hilitedText of me" & return & "end mouseUp"
 end Ent.PickList
 
@@ -1150,7 +1152,7 @@ command Ent.ShowShape
    end if
    put empty into tText
    if tKind is not empty then
-      put "Not kept yet: gone when the game starts again. Copy its line into Game.OnStart to keep it." into tText
+      put "Not kept yet: gone at a new level, Reset or the next start. To keep it, copy its line into Game.OnStart." into tText
       if Shape.Swaps(tKind) then
          put "~ This game swaps this shape itself while it plays: yours shows only while an object is" && tKind into tText
       else if Ent.Ask("Player.SwapsShapes") is true then
@@ -1403,7 +1405,7 @@ function Ent.HelpText
          "Everything is seen in the game at once and kept for this game. An object's own effects are kept by its id: in a game that makes its objects at random the same id may be another one next time." & return & return & \
          "The lines at the bottom are the same thing for the game's script: put them in Game.OnStart." & return & return & \
          "Object: an x beside a property means it is set on this one; a click on the x takes it off. Visible only hides: the object still moves and is still hit. Disabled changes only how a shown name looks. Show name shows the label, or the name when there is none. Markers show when Marker drawn is on; with Line size 0 only they are left. Marker shape takes a name or points of your own, such as -1,0 0,-1 1,0 (0,0 is the corner; / lifts the pen; each stroke is closed)." & return & return & \
-         "Shape: every object of the kind is drawn with another shape, as big as the game's own; it moves and is hit as before. A made model, a simple shape, or a script of your own that gives back a mesh. More lines, slower: 60 cars take three times as long to draw as 60 boxes. Not kept yet: copy the line." & return & return & \
+         "Shape: every object of the kind is drawn with another shape, as big as the game's own; it moves and is hit as before. A made model, a simple shape, or a script of your own that gives back a mesh. More lines, slower: 60 cars take three times as long to draw as 60 boxes. Not kept yet, not even to the next level: copy the line." & return & return & \
          "Effects cost speed. Play shows it: the game window has its frames a second." & return & return & \
          "Escape closes this window."
 end Ent.HelpText
