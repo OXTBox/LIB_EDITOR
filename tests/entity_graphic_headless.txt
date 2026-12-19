@@ -1,0 +1,57 @@
+-- The graphic property calls (LIB_ig3d contract_calls, 18 Dec 2026): Entity.SetGraphic / GetGraphic / ShownGraphic / ClearGraphic
+-- on the engine library alone: values put right, an object over its kind over everyone, saying why not.
+-- Run: python3 -I ~/projects/OXT-BEYOND/tests/oxt_headless.py --engine both ~/projects/LIB_EDITOR/tests/entity_graphic_headless.txt
+local tId, tErr, tN
+global gEntityGfx, gEntityFxN
+start using stack ($HOME & "/projects/xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+try
+   create invisible stack "T.View"
+   set the defaultStack to "T.View"
+   Vibe.Begin "0,0,900,600"
+   Mesh.Define "Rock", MeshPyramid(5,30,50)
+   put Entity.Spawn("Rock",0,0,200,"orange") into tId
+   put ck("the standards", Entity.ShownGraphic(tId, "lineSize") & "/" & Entity.ShownGraphic(tId, "visible") & "/" & Entity.ShownGraphic(tId, "opaque") & "/" & Entity.ShownGraphic(tId, "dashes") & "/" & Entity.GetGraphic(tId, "lineSize") & "/" & Graphic.Sig("object:" & tId), "1/true/false/none//") & return after tLog
+   Entity.SetGraphic "all", "linesize", 3.4
+   put ck("the result: empty; a whole number; an object shows everyone's", the result & "/" & Entity.ShownGraphic(tId, "lineSize"), "/3") & return after tLog
+   Entity.SetGraphic "kind:Rock", "lineSize", 5
+   Entity.SetGraphic tId, "lineSize", 0
+   put ck("its own over its kind's over everyone's", Entity.ShownGraphic(tId, "lineSize") & "/" & Entity.ShownGraphic("kind:Rock", "lineSize") & "/" & Entity.ShownGraphic("kind:Tree", "lineSize") & "/" & Entity.ShownGraphic("words", "lineSize"), "0/5/3/1") & return after tLog
+   Entity.SetGraphic tId, "lineSize", empty
+   put ck("not set any more: its kind's, nothing left behind", Entity.ShownGraphic(tId, "lineSize") & "/" & (("object:" & tId) is among the lines of the keys of gEntityGfx), "5/false") & return after tLog
+   put ck("the name: the id, the kind", Entity.ShownGraphic(tId, "name") & "/" & Entity.ShownGraphic("kind:Rock", "name"), tId & "/Rock") & return after tLog
+   Entity.SetGraphic tId, "visible", "off"
+   put ck("off = false: hidden; the preview still shows it", Entity.GetGraphic(tId, "visible") & "/" & Graphic.Sig("object:" & tId) & "/" & Graphic.Sig("object:" & tId, true), "false/hidden/lineSize:5") & return after tLog
+   Entity.ClearGraphic tId
+   Entity.SetGraphic tId, "dashes", " 8, 4.2 "
+   put ck("dashes: whole numbers", Entity.GetGraphic(tId, "dashes"), "8,4") & return after tLog
+   Entity.SetGraphic tId, "dashes", "0,0"
+   put ck("no dashes at all: none", Entity.GetGraphic(tId, "dashes"), "none") & return after tLog
+   Entity.SetGraphic tId, "label", "a" & quote & "b" & return & "c|d"
+   put ck("a label: one line, no quote", Entity.GetGraphic(tId, "label"), "a'b c|d") & return after tLog
+   put ck("a label nobody shows changes nothing drawn", Graphic.Sig("object:" & tId) contains "label", false) & return after tLog
+   Entity.SetGraphic tId, "showName", true
+   put ck("shown: in the signature, a graphic of its own", (Graphic.Sig("object:" & tId) contains "label:61276220637c64|") & "/" & (Graphic.Sig("object:" & tId) ends with "solo:true"), "true/true") & return after tLog
+   put gEntityFxN into tN
+   Entity.SetGraphic tId, "label", "a'b c|d"
+   put ck("the same again is no change", gEntityFxN, tN) & return after tLog
+   Entity.SetGraphic tId, "label", "A'b c|d"
+   put ck("another capital is", gEntityFxN, tN + 1) & return after tLog
+   ---- why not
+   Entity.SetGraphic "Rock_999", "lineSize", 2
+   put ck("no such object", the result, "Entity.SetGraphic: no object Rock_999") & return after tLog
+   Entity.SetGraphic tId, "name", "Bob"
+   put ck("the name is the game's", the result, "Entity.SetGraphic: name is made by the game, it can't be set") & return after tLog
+   Entity.SetGraphic tId, "glitter", 2
+   put ck("no such property", the result begins with "Entity.SetGraphic: not a property: glitter", true) & return after tLog
+   Entity.SetGraphic tId, "visible", "maybe"
+   put ck("not true or false", the result, "Entity.SetGraphic: visible can't be " & quote & "maybe" & quote) & return after tLog
+   Entity.SetGraphic tId, "dashes", "1,2,3"
+   put ck("dashes are a pair", the result contains "can't be", true) & return after tLog
+   Entity.SetGraphic "words", "opaque", true
+   put ck("opaque is for objects", the result, "Entity.SetGraphic: opaque is for objects") & return after tLog
+   Entity.ClearGraphic
+   put ck("all cleared", the keys of gEntityGfx & Graphic.Sig("object:" & tId), empty) & return after tLog
+catch tErr
+   put "FAIL threw: " & line 1 to 6 of tErr & return after tLog
+end try
+return tLog

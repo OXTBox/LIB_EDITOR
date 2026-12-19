@@ -3,15 +3,15 @@
 ## Every visual element of a running game, controlled by scripts: a window beside the game. Pick all objects, a kind (its mesh), one
 ## object, or the words / shots / particles on the left; change it on the right; the game behind shows it at once.
 ## The layout is the owner's Entity_Property_Inspector_Template (18 Dec 2026): the name in vector letters, a preview, the list,
-## the tabs Action, Effects, Shape, ?.
+## the tabs Action, Effects, Object, Shape, ?.
 ##
-## Nothing here is a second way of doing things: every change is one Entity.SetEffect line (LIB_ig3d contract_calls), the line a
-## game's script would use. The window shows that line and copies it.
+## Nothing here is a second way of doing things: every change is one Entity.SetEffect line (the Object tab: Entity.SetGraphic;
+## both LIB_ig3d contract_calls), the line a game's script would use. The window shows that line and copies it.
 ##
 ## SOURCE OF TRUTH: this file. The window is built by code each time (the Game Player's Player.EntityEditor does this):
 ##   create invisible stack "Entity_Editor"; set its script to this file; dispatch "Ent.Build" to it with <the player's long id>
 ## It is never "start using"d. It asks the player: Player.FxKinds, Player.FxObjects, Player.FxColor, Player.FxStyle,
-## Player.FxKeep, Player.FxReset, Player.Redraw, Player.EditorPlay, Player.EntityEditorGone.
+## Player.FxPoints, Player.FxKeep, Player.FxReset, Player.GfxKeep, Player.GfxReset, Player.Redraw, Player.EditorPlay, Player.EntityEditorGone.
 ## The engine library is in this window's message path too and would take its opening for its own app's: the empty handlers below
 ## keep those messages here.
 ######################################################################################
@@ -35,6 +35,7 @@ local sOpen                   -- the kinds whose objects are listed: sOpen[kind]
 local sLines                  -- who each line of the list stands for
 local sSeen, sPreviewed       -- what the list / the preview was made from (nothing is redrawn without a change)
 local sTick, sFilling, sTab
+local sTold                   -- until when a message stays in "Ent.State" (the milliseconds)
 
 -------------------------------------------------------------------- messages the engine must not get from this window
 
@@ -143,11 +144,11 @@ command Ent.Build pPlayer
    Ent.List
    -- the tabs (drawn: the house rule, the native ones are grey on white whatever their colours)
    put 190 into x
-   repeat for each item tKey in "Action,Effects,Shape,?"
-      Ent.Button "Ent.Tab_" & tKey, tKey, x & ",154," & (x + 98) & ",178", "Ent.TabPick", empty
-      add 102 to x
+   repeat for each item tKey in "Action,Effects,Object,Shape,?"
+      Ent.Button "Ent.Tab_" & tKey, tKey, x & ",154," & (x + 78) & ",178", "Ent.TabPick", empty
+      add 81 to x
    end repeat
-   repeat for each item tKey in "Action,Effects,Shape,Help"
+   repeat for each item tKey in "Action,Effects,Object,Shape,Help"
       create group ("Ent.Page_" & tKey)
       set the visible of group ("Ent.Page_" & tKey) to false
    end repeat
@@ -171,14 +172,9 @@ command Ent.Build pPlayer
       Ent.Row tKey, tY
       add 28 to tY
    end repeat
-   Ent.Label "Ent.ScriptTitle", "190,512,400,530", "The same from a script:", kDim, "left", "Effects"
-   Ent.Field "Ent.Script", "190,530,520,578", "Effects"
-   set the lockText of field "Ent.Script" to true
-   set the textFont of field "Ent.Script" to "Courier New"
-   set the textSize of field "Ent.Script" to 11
-   Ent.Button "Ent.Copy", "Copy", "526,530,592,554", "Ent.CopyPick", "Effects"
-   Ent.Button "Ent.Clear", "Take all off this one", "190,588,386,612", "Ent.ClearPick", "Effects"
+   Ent.ScriptBox "Effects", empty
    Ent.Button "Ent.Reset", "Reset this game's effects", "394,588,592,612", "Ent.ResetPick", "Effects"
+   Ent.ObjectPage
    unlock screen
    unlock messages
    if tWas is not empty and there is a stack tWas then set the defaultStack to tWas
@@ -186,6 +182,123 @@ command Ent.Build pPlayer
    Ent.Refresh
    Ent.Tick
 end Ent.Build
+
+-- the bottom of the Effects and the Object page: the script lines, Copy, Take all off. pMark: after the names ("_object")
+command Ent.ScriptBox pPage, pMark
+   local tName
+   Ent.Label "Ent.ScriptTitle" & pMark, "190,512,400,530", "The same from a script:", kDim, "left", pPage
+   put "Ent.Script" & pMark into tName
+   Ent.Field tName, "190,530,520,578", pPage
+   set the lockText of field tName to true
+   set the textFont of field tName to "Courier New"
+   set the textSize of field tName to 11
+   Ent.Button "Ent.Copy" & pMark, "Copy", "526,530,592,554", "Ent.CopyPick", pPage
+   Ent.Button "Ent.Clear" & pMark, "Take all off this one", "190,588,386,612", "Ent.ClearPick", pPage
+end Ent.ScriptBox
+
+-- the Object page: the properties of the graphic it is drawn with, in the owner's order. Each has an x, seen only when it is set on
+-- this one itself: a click takes it off again
+command Ent.ObjectPage
+   local tItem, tName, x, tY
+   Ent.Label "Ent.ObWord_name", "190,188,268,210", "Name", kText, "right", "Object"
+   Ent.Field "Ent.Ob_name", "274,188,592,210", "Object"
+   Ent.Label "Ent.ObWord_label", "190,214,268,236", "Label", kText, "right", "Object"
+   Ent.Field "Ent.Ob_label", "274,214,568,236", "Object"
+   Ent.Label "Ent.ObWord_lineSize", "190,298,268,320", "Line size", kText, "right", "Object"
+   Ent.Field "Ent.Ob_lineSize", "274,298,322,320", "Object"
+   Ent.Label "Ent.ObWord_dashes", "190,326,268,348", "Dashes", kText, "right", "Object"
+   Ent.Field "Ent.Ob_dashes", "274,326,354,348", "Object"
+   Ent.Label "Ent.ObHint", "360,326,568,348", "drawn, not drawn: 8,4", kDim, "left", "Object"
+   Ent.Label "Ent.ObWord_points", "190,382,268,404", "Points", kText, "right", "Object"
+   Ent.Field "Ent.Ob_points", "274,382,592,444", "Object"
+   Ent.Label "Ent.ObWord_markerLineSize", "190,478,268,500", "Marker line", kText, "right", "Object"
+   Ent.Field "Ent.Ob_markerLineSize", "274,478,322,500", "Object"
+   repeat for each item tItem in "name,label,lineSize,dashes,points,markerLineSize"
+      put "Ent.Ob_" & tItem into tName
+      set the autoTab of field tName to false
+      if tItem is among the items of "name,points" then
+         -- made by the game: shown, dimmed and locked
+         set the lockText of field tName to true
+         set the traversalOn of field tName to false
+         set the foregroundColor of field tName to kDim
+         set the toolTip of field tName to "Made by the game: it can't be changed here"
+      else
+         Ent.TypedField tName, "Ent.ObTyped", tItem
+      end if
+      if tItem is not "points" then
+         set the dontWrap of field tName to true
+         set the topMargin of field tName to 7
+      end if
+   end repeat
+   set the textSize of field "Ent.Ob_points" to 11
+   set the vScrollbar of field "Ent.Ob_points" to true
+   repeat for each item tItem in "lineSize,markerLineSize"
+      Ent.Slider "Ent.ObSlider_" & tItem, "328," & the top of field ("Ent.Ob_" & tItem) & ",568," & the bottom of field ("Ent.Ob_" & tItem), 20, "Object", "Ent.ObSlide", "Ent.ObKeep", tItem
+   end repeat
+   repeat for each line tItem in "opaque 190 242" & return & "visible 326 242" & return & "disabled 462 242" & return & "showName 190 270" & return & "antialiased 326 270" & return & \
+         "startArrow 190 354" & return & "endArrow 326 354" & return & "markerDrawn 190 450" & return & "markerFilled 326 450"
+      Ent.Check word 1 of tItem, word 2 of tItem, word 3 of tItem
+   end repeat
+   repeat for each item tItem in "label,lineSize,dashes,markerLineSize"
+      Ent.Button "Ent.ObOff_" & tItem, "x", "574," & (the top of field ("Ent.Ob_" & tItem) + 2) & ",592," & (the bottom of field ("Ent.Ob_" & tItem) - 2), "Ent.ObOffPick", "Object"
+   end repeat
+   repeat for each item tItem in Graphic.Names()
+      set the topMargin of field ("Ent.ObOff_" & tItem) to 4
+      set the toolTip of field ("Ent.ObOff_" & tItem) to "Set on this one: a click takes it off"
+      set the visible of field ("Ent.ObOff_" & tItem) to false
+   end repeat
+   Ent.ScriptBox "Object", "_object"
+   set the vScrollbar of field "Ent.Script_object" to true      -- a line for each property
+   Ent.Button "Ent.Reset_object", "Reset all Object settings", "394,588,592,612", "Ent.ResetPick", "Object"
+end Ent.ObjectPage
+
+-- a checkbox (drawn, so its tick shows on the dark page): a box, its tick, its word, and its x
+command Ent.Check pKey, pLeft, pTop
+   local tDoes, tTick
+   put "on mouseDown" & return & "end mouseDown" & return & "on mouseUp" & return & "   Ent.CheckPick " & quote & pKey & quote & return & "end mouseUp" into tDoes
+   Ent.Button "Ent.ObCheck_" & pKey, empty, pLeft & comma & (pTop + 3) & comma & (pLeft + 16) & comma & (pTop + 19), "Ent.CheckPick", "Object"
+   Ent.Label "Ent.ObWord_" & pKey, (pLeft + 18) & comma & pTop & comma & (pLeft + 108) & comma & (pTop + 22), Ent.Words(pKey), kText, "left", "Object"
+   set the script of field ("Ent.ObWord_" & pKey) to tDoes
+   put "Ent.ObTick_" & pKey into tTick
+   Ent.Template "graphic", kLit, "255,255,255"
+   create graphic tTick in group "Ent.Page_Object"
+   reset the templateGraphic
+   set the style of graphic tTick to "line"
+   set the lineSize of graphic tTick to 2
+   set the antialiased of graphic tTick to true
+   set the points of graphic tTick to (pLeft + 4) & comma & (pTop + 11) & return & (pLeft + 7) & comma & (pTop + 14) & return & (pLeft + 12) & comma & (pTop + 7)
+   set the script of graphic tTick to tDoes
+   Ent.Button "Ent.ObOff_" & pKey, "x", (pLeft + 110) & comma & (pTop + 2) & comma & (pLeft + 128) & comma & (pTop + 20), "Ent.ObOffPick", "Object"
+end Ent.Check
+
+-- a field for typing: what was typed goes to pDoes with pKey when it is left or Return is pressed; the game waits meanwhile
+command Ent.TypedField pName, pDoes, pKey
+   local tSend
+   put "   " & pDoes && quote & pKey & quote & ", the text of me" & return into tSend
+   set the script of field pName to "on openField" & return & "   Ent.Typing true" & return & "end openField" & return & \
+         "on closeField" & return & tSend & "end closeField" & return & \
+         "on exitField" & return & tSend & "end exitField" & return & \
+         "on returnInField" & return & "   focus on nothing" & return & "end returnInField" & return & \
+         "on enterInField" & return & "   focus on nothing" & return & "end enterInField"
+end Ent.TypedField
+
+-- every step is drawn (pDoes); it is kept (written to the disk) when the slider is let go (pKeeps)
+command Ent.Slider pName, pRect, pMost, pPage, pDoes, pKeeps, pKey
+   local tKeep
+   put "   " & pKeeps && quote & pKey & quote & return into tKeep
+   Ent.Template "scrollbar", kPage, kText
+   create scrollbar pName in group ("Ent.Page_" & pPage)
+   reset the templateScrollbar
+   set the style of scrollbar pName to "scale"
+   set the showValue of scrollbar pName to false
+   set the rect of scrollbar pName to pRect
+   set the startValue of scrollbar pName to 0
+   set the endValue of scrollbar pName to pMost
+   set the thumbPosition of scrollbar pName to 0
+   set the traversalOn of scrollbar pName to false
+   set the script of scrollbar pName to "on scrollbarDrag pNew" & return & "   " & pDoes && quote & pKey & quote & ", pNew" & return & "end scrollbarDrag" & return & \
+         "on mouseUp" & return & tKeep & "end mouseUp" & return & "on mouseRelease" & return & tKeep & "end mouseRelease"
+end Ent.Slider
 
 -- colours go on the template before a control is made (the house rule), so nothing is ever grey on white
 command Ent.Template pKind, pBack, pInk
@@ -345,25 +458,8 @@ command Ent.Row pKey, pTop
    set the dontWrap of field tName to true
    set the autoTab of field tName to false
    set the topMargin of field tName to 7
-   set the script of field tName to "on openField" & return & "   Ent.Typing true" & return & "end openField" & return & \
-         "on closeField" & return & "   Ent.Typed " & quote & pKey & quote & ", the text of me" & return & "end closeField" & return & \
-         "on exitField" & return & "   Ent.Typed " & quote & pKey & quote & ", the text of me" & return & "end exitField" & return & \
-         "on returnInField" & return & "   focus on nothing" & return & "end returnInField" & return & \
-         "on enterInField" & return & "   focus on nothing" & return & "end enterInField"
-   put "Ent.Slider_" & pKey into tName
-   Ent.Template "scrollbar", kPage, kText
-   create scrollbar tName in group "Ent.Page_Effects"
-   reset the templateScrollbar
-   set the style of scrollbar tName to "scale"
-   set the showValue of scrollbar tName to false
-   set the rect of scrollbar tName to "328," & pTop & ",592," & (pTop + 22)
-   set the startValue of scrollbar tName to 0
-   set the endValue of scrollbar tName to Ent.Most(pKey)
-   set the thumbPosition of scrollbar tName to 0
-   set the traversalOn of scrollbar tName to false
-   -- every step is drawn; it is kept (written to the disk) when the slider is let go
-   set the script of scrollbar tName to "on scrollbarDrag pNew" & return & "   Ent.Slide " & quote & pKey & quote & ", pNew" & return & "end scrollbarDrag" & return & \
-         "on mouseUp" & return & "   Ent.Keep" & return & "end mouseUp" & return & "on mouseRelease" & return & "   Ent.Keep" & return & "end mouseRelease"
+   Ent.TypedField tName, "Ent.Typed", pKey
+   Ent.Slider "Ent.Slider_" & pKey, "328," & pTop & ",592," & (pTop + 22), Ent.Most(pKey), "Effects", "Ent.Slide", "Ent.Keep", pKey
 end Ent.Row
 
 -- the far end of a slider: where the eye still sees a difference (a bigger number can be typed, up to LiveCode's 255)
@@ -396,6 +492,16 @@ function Ent.Words pName
          return "See-through"
       case "blendMode"
          return "Blend"
+      case "showName"
+         return "Show name"
+      case "startArrow"
+         return "Start arrow"
+      case "endArrow"
+         return "End arrow"
+      case "markerDrawn"
+         return "Marker drawn"
+      case "markerFilled"
+         return "Marker filled"
    end switch
    return toUpper(char 1 of pName) & char 2 to -1 of pName
 end Ent.Words
@@ -441,15 +547,24 @@ on Ent.Refresh
       Ent.Show
    else if sTab is "Action" or sTab is "Shape" then
       Ent.ShowFacts
+   else if sTab is "Object" then
+      Ent.ShowPoints
    end if
+   put "the game stands still" into tState
    if bPaused is true then
       Ent.Say "Ent.Play", "Play"
-      Ent.Say "Ent.State", "the game stands still"
    else
       Ent.Say "Ent.Play", "Hold still"
-      Ent.Say "Ent.State", "the game plays"
+      put "the game plays" into tState
    end if
+   if the milliseconds > sTold + 0 then Ent.Say "Ent.State", tState
 end Ent.Refresh
+
+-- a message where the state shows, for three seconds
+command Ent.Tell pText
+   put the milliseconds + 3000 into sTold
+   Ent.Say "Ent.State", pText
+end Ent.Tell
 
 command Ent.Say pField, pText
    if the text of field pField of me is not pText then set the text of field pField of me to pText
@@ -517,6 +632,9 @@ function Ent.Mark pWho
    repeat for each item tE in Effect.Names()
       if Entity.GetEffect(pWho, tE) is not empty then return "* "
    end repeat
+   repeat for each item tE in Graphic.Names()
+      if Entity.GetGraphic(pWho, tE) is not empty then return "* "
+   end repeat
    return empty
 end Ent.Mark
 
@@ -527,6 +645,8 @@ command Ent.Show
    Ent.ShowTop
    if sTab is "Effects" then
       Ent.ShowEffect
+   else if sTab is "Object" then
+      Ent.ShowObject
    else
       Ent.ShowFacts
    end if
@@ -566,6 +686,9 @@ command Ent.ShowTop
       put Entity.ShownEffect(sWho, tE) into tV
       if tV is not empty then put "|" & tE & ":" & tV after tKey
    end repeat
+   -- hidden in the game, it still shows here
+   put Graphic.Sig(sWho, true) into tV
+   if tV is not empty then put "|" & tV & "|id:" & Ent.NameShown(tId) after tKey
    put sWho & return & tId & return & tKey into tNow
    if tNow is sPreviewed then exit Ent.ShowTop
    put tNow into sPreviewed
@@ -634,7 +757,7 @@ on Ent.ShowTab pTab
    local tT, tPage
    put pTab into sTab
    lock screen
-   repeat for each item tT in "Action,Effects,Shape,?"
+   repeat for each item tT in "Action,Effects,Object,Shape,?"
       put tT into tPage
       if tT is "?" then put "Help" into tPage
       set the visible of group ("Ent.Page_" & tPage) of me to (tT is pTab)
@@ -771,6 +894,84 @@ function Ent.Short pText
    return char 1 to -2 of tOut
 end Ent.Short
 
+-- the name the game shows with Show name: the object's own id; words, shots and particles as the player writes them
+function Ent.NameShown pId
+   if sWho is among the items of "words,shots,particles" then return toUpper(sWho)
+   return pId
+end Ent.NameShown
+
+-- the Object page: what counts for this one; an x where it is set on this one itself
+command Ent.ShowObject
+   local tP, tV, tOwn, tObject
+   put (sWho is not among the items of "words,shots,particles") into tObject
+   put true into sFilling
+   set the itemDelimiter to comma
+   Ent.Say "Ent.Ob_name", Entity.ShownGraphic(sWho, "name")
+   repeat for each item tP in Graphic.Names()
+      put Entity.ShownGraphic(sWho, tP) into tV
+      put (Entity.GetGraphic(sWho, tP) is not empty) into tOwn
+      if the visible of field ("Ent.ObOff_" & tP) of me is not tOwn then set the visible of field ("Ent.ObOff_" & tP) of me to tOwn
+      if there is a graphic ("Ent.ObTick_" & tP) of me then
+         Ent.Lit "Ent.ObCheck_" & tP, tV
+         put (tV and (tObject or tP is not "opaque")) into tV
+         if the visible of graphic ("Ent.ObTick_" & tP) of me is not tV then set the visible of graphic ("Ent.ObTick_" & tP) of me to tV
+         next repeat
+      end if
+      Ent.SayExactly "Ent.Ob_" & tP, tV
+      if there is a scrollbar ("Ent.ObSlider_" & tP) of me then
+         lock messages
+         if round(the thumbPosition of scrollbar ("Ent.ObSlider_" & tP) of me) is not min(20, tV) then set the thumbPosition of scrollbar ("Ent.ObSlider_" & tP) of me to min(20, tV)
+         unlock messages
+      end if
+   end repeat
+   -- only an object can be opaque
+   if the visible of field "Ent.ObCheck_opaque" of me is not tObject then
+      set the visible of field "Ent.ObCheck_opaque" of me to tObject
+      set the visible of field "Ent.ObWord_opaque" of me to tObject
+   end if
+   Ent.ShowPoints
+   put false into sFilling
+   Ent.SayExactly "Ent.Script_object", Ent.ObjectLines()
+end Ent.ShowObject
+
+-- as Ent.Say, but "rock" over "Rock" counts as a change
+command Ent.SayExactly pField, pText
+   set the caseSensitive to true
+   if the text of field pField of me is not pText then set the text of field pField of me to pText
+end Ent.SayExactly
+
+-- the points of its graphic on the screen now, as the game draws it: the first 200 lines
+command Ent.ShowPoints
+   local tPts, tN, tScroll
+   if sWho is among the items of "words,shots,particles" then
+      put "(no object)" into tPts
+   else
+      put Ent.Ask("Player.FxPoints", Ent.Sample()) into tPts
+      if tPts is empty then put "(out of sight)" into tPts
+      if char 1 of tPts is return then delete char 1 of tPts
+      put the number of lines of tPts into tN
+      if tN > 200 then put line 1 to 200 of tPts & return & "..." && (tN - 200) && "more lines" into tPts
+   end if
+   if the text of field "Ent.Ob_points" of me is tPts then exit Ent.ShowPoints
+   put the vScroll of field "Ent.Ob_points" of me into tScroll
+   set the text of field "Ent.Ob_points" of me to tPts
+   set the vScroll of field "Ent.Ob_points" of me to tScroll
+end Ent.ShowPoints
+
+-- a script line for each property set on this one
+function Ent.ObjectLines
+   local tP, tV, tOut
+   set the itemDelimiter to comma
+   repeat for each item tP in Graphic.Names()
+      put Entity.GetGraphic(sWho, tP) into tV
+      if tV is empty then next repeat
+      if tV is not a number and tV is not among the items of "true,false" or tP is "label" then put quote & tV & quote into tV
+      put "Entity.SetGraphic" && quote & sWho & quote & "," && quote & tP & quote & "," && tV & return after tOut
+   end repeat
+   if tOut is empty then return "-- nothing set here"
+   return char 1 to -2 of tOut
+end Ent.ObjectLines
+
 -- Action and Shape tell what the engine knows; they change nothing yet
 command Ent.ShowFacts
    local tId, tOut, tMesh, tProp, tV
@@ -822,7 +1023,8 @@ function Ent.HelpText
          "One object wins over its kind, a kind over all objects. WORDS, SHOTS and PARTICLES are on their own." & return & return & \
          "On, Off, or Not set: not set takes what its kind or all objects have." & return & return & \
          "Everything is seen in the game at once and kept for this game. An object's own effects are kept by its id: in a game that makes its objects at random the same id may be another one next time." & return & return & \
-         "The line at the bottom is the same thing for the game's script: put it in Game.OnStart." & return & return & \
+         "The lines at the bottom are the same thing for the game's script: put them in Game.OnStart." & return & return & \
+         "Object: an x beside a property means it is set on this one; a click on the x takes it off. Visible only hides: the object still moves and is still hit. Disabled changes only how a shown name looks. Show name shows the label, or the name when there is none. Opaque hides what is further away, but also the lines of nearer objects that are not opaque." & return & return & \
          "Effects cost speed. Play shows it: the game window has its frames a second." & return & return & \
          "Escape closes this window."
 end Ent.HelpText
@@ -890,7 +1092,7 @@ command Ent.Change pSettings
    Entity.SetEffect sWho, sEffect, pSettings
    put the result into tWhy
    if tWhy is not empty then
-      Ent.Say "Ent.State", tWhy
+      Ent.Tell tWhy
       exit Ent.Change
    end if
    dispatch "Player.Redraw" to sPlayer
@@ -902,6 +1104,55 @@ command Ent.Keep
    dispatch "Player.FxKeep" to sPlayer with sWho, sEffect
    Ent.Refresh
 end Ent.Keep
+
+-- one property of the Object page; empty: not set here any more
+command Ent.ObChange pProp, pValue
+   local tWhy
+   Entity.SetGraphic sWho, pProp, pValue
+   put the result into tWhy
+   if tWhy is empty then
+      dispatch "Player.Redraw" to sPlayer
+      put empty into sSeen
+   else
+      Ent.Tell char (offset(":", tWhy) + 2) to -1 of tWhy
+   end if
+   Ent.Show
+end Ent.ObChange
+
+command Ent.ObKeep pProp
+   dispatch "Player.GfxKeep" to sPlayer with sWho, pProp
+   Ent.Refresh
+end Ent.ObKeep
+
+on Ent.CheckPick pProp
+   Ent.ObChange pProp, not Entity.ShownGraphic(sWho, pProp)
+   Ent.ObKeep pProp
+end Ent.CheckPick
+
+on Ent.ObOffPick pProp
+   Ent.ObChange pProp, empty
+   Ent.ObKeep pProp
+end Ent.ObOffPick
+
+on Ent.ObSlide pProp, pNew
+   if sFilling is true then exit Ent.ObSlide
+   Ent.ObChange pProp, round(pNew)
+end Ent.ObSlide
+
+-- an empty label or number: not set here; empty dashes: a whole line
+on Ent.ObTyped pProp, pText
+   local tNow
+   put false into gEntTyping
+   put Entity.ShownGraphic(sWho, pProp) into tNow
+   put word 1 to -1 of pText into pText
+   if pProp is "dashes" and pText is empty then put "none" into pText
+   set the caseSensitive to true
+   if (pText & "|") is not (tNow & "|") then
+      Ent.ObChange pProp, pText
+      Ent.ObKeep pProp
+   end if
+   Ent.Show
+end Ent.ObTyped
 
 on Ent.Slide pKey, pNew
    if sFilling is true then exit Ent.Slide
@@ -947,33 +1198,51 @@ on Ent.ChoicePick pValue
    Ent.Keep
 end Ent.ChoicePick
 
-on Ent.CopyPick
-   set the clipboardData["text"] to Ent.ScriptLine()
-   Ent.Say "Ent.State", "copied"
+-- pPage: "object" from the Object page's buttons ("Ent.Copy_object"), else the Effects page's
+on Ent.CopyPick pPage
+   if pPage is "object" then
+      set the clipboardData["text"] to Ent.ObjectLines()
+   else
+      set the clipboardData["text"] to Ent.ScriptLine()
+   end if
+   Ent.Tell "copied"
 end Ent.CopyPick
 
-on Ent.ClearPick
-   Entity.ClearEffects sWho
-   dispatch "Player.FxKeep" to sPlayer with sWho
+on Ent.ClearPick pPage
+   if pPage is "object" then
+      Entity.ClearGraphic sWho
+      dispatch "Player.GfxKeep" to sPlayer with sWho
+   else
+      Entity.ClearEffects sWho
+      dispatch "Player.FxKeep" to sPlayer with sWho
+   end if
    dispatch "Player.Redraw" to sPlayer
    Ent.Refresh
 end Ent.ClearPick
 
 -- asks first: it is every one of this game's
-on Ent.ResetPick
-   if the text of field "Ent.Reset" of me is not "Sure? Click again" then
-      Ent.Say "Ent.Reset", "Sure? Click again"
+on Ent.ResetPick pPage
+   local tName
+   put "Ent.Reset" into tName
+   if pPage is "object" then put "Ent.Reset_object" into tName
+   if the text of field tName of me is not "Sure? Click again" then
+      Ent.Say tName, "Sure? Click again"
       send "Ent.ResetCalm" to me in 4 seconds
       exit Ent.ResetPick
    end if
    Ent.ResetCalm
-   dispatch "Player.FxReset" to sPlayer
+   if pPage is "object" then
+      dispatch "Player.GfxReset" to sPlayer
+   else
+      dispatch "Player.FxReset" to sPlayer
+   end if
    put empty into sSeen
    Ent.Refresh
 end Ent.ResetPick
 
 on Ent.ResetCalm
    Ent.Say "Ent.Reset", "Reset this game's effects"
+   Ent.Say "Ent.Reset_object", "Reset all Object settings"
 end Ent.ResetCalm
 
 on Ent.PlayPick

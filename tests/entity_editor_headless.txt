@@ -3,7 +3,7 @@
 -- the script line, what is kept, Reset, the old Effects page's values. (Was LIB_SCREENS t113.)
 -- Run: python3 -I ~/projects/OXT-BEYOND/tests/oxt_headless.py --engine both ~/projects/LIB_EDITOR/tests/entity_editor_headless.txt
 local tP, tS, tC, tGame, tOut, tWas, tErr, i
-local tA, tN, tId, tId2, tE, tObjs, tNew
+local tA, tN, tId, tId2, tE, tObjs, tNew, tWas2
 global gNoMouse, bPaused, gSceneObjects, gEntTyping
 put true into gNoMouse
 put $HOME & "/projects/" into tP
@@ -35,6 +35,7 @@ try
    Config.UseFolder tOut & "/config"
    Config.Set "screens", "hiding", 0
    Config.Clear "effects_T113"
+   Config.Clear "object_T113"
    Config.Clear "neon"
    Config.Clear "neon_T113"
    dispatch "Player.Start" to tS
@@ -157,6 +158,95 @@ try
    put ck("a new object is counted", T113.Ed("list") contains "Tree (3)", true) & return after tLog
    Entity.Kill tNew
    dispatch "Ent.Refresh" to tE
+   ---------------------------------------------------------------- the Object tab (Entity.SetGraphic)
+   dispatch "Player.Draw" to tS            -- the words taken away above are gone from the picture too
+   put T113.Fx() into tWas
+   dispatch "Ent.ListPick" to tE with 2
+   if T113.Ed("who") is not "kind:Rock" then put "FAIL row 2 is " & T113.Ed("who") & return after tLog
+   dispatch "Ent.TabPick" to tE with "Object"
+   put ck("Object: the name is the game's, locked; the standards", the text of field "Ent.Ob_name" of tE & "/" & the lockText of field "Ent.Ob_name" of tE & "/" & the lockText of field "Ent.Ob_points" of tE & "/" & the visible of graphic "Ent.ObTick_visible" of tE & "/" & the visible of graphic "Ent.ObTick_opaque" of tE & "/" & the text of field "Ent.Ob_lineSize" of tE & "/" & the text of field "Ent.Script_object" of tE, \
+         "Rock/true/true/true/false/1/-- nothing set here") & return after tLog
+   put ck("its points on the screen", T113.Count(the text of field "Ent.Ob_points" of tE) > 4, true) & return after tLog
+   put the points of graphic "VB_1" of tS into tNew
+   put T113.Points("VB_") into tWas2
+   send "scrollbarDrag 4" to scrollbar "Ent.ObSlider_lineSize" of tE
+   put ck("the line size: seen at once, the number, an x, not on the disk yet", T113.Look("lineSize") & "/" & the text of field "Ent.Ob_lineSize" of tE & "/" & the visible of field "Ent.ObOff_lineSize" of tE & "/" & Config.Get("object_T113", "kind:Rock|lineSize"), "4,4/4/true/") & return after tLog
+   send "mouseUp" to scrollbar "Ent.ObSlider_lineSize" of tE
+   put ck("let go: kept; the script line", Config.Get("object_T113", "kind:Rock|lineSize") & "/" & the text of field "Ent.Script_object" of tE, "4/Entity.SetGraphic " & quote & "kind:Rock" & quote & ", " & quote & "lineSize" & quote & ", 4") & return after tLog
+   put ck("trees keep their lines", the lineSize of graphic "VB_1" of tS & "/" & (the points of graphic "VB_1" of tS is tNew), "1/true") & return after tLog
+   dispatch "Ent.ObTyped" to tE with "dashes", "8,4"
+   put ck("dashes", T113.Look("dashes"), "8,4,8,4") & return after tLog
+   dispatch "Ent.ObTyped" to tE with "dashes", "8,x"
+   put ck("not dashes: said, as it was", T113.Look("dashes") & "/" & the text of field "Ent.Ob_dashes" of tE & "/" & (the text of field "Ent.State" of tE contains "can't be"), "8,4,8,4/8,4/true") & return after tLog
+   dispatch "Ent.ObTyped" to tE with "dashes", empty
+   put ck("no dashes: a whole line", T113.Look("dashes") & "/" & Entity.GetGraphic("kind:Rock", "dashes"), "," & "/none") & return after tLog
+   -- the checkboxes, as a hand does it
+   repeat for each item i in "antialiased,markerDrawn,markerFilled,disabled"
+      T113.Check tE, i
+   end repeat
+   put ck("markers (a polygon, in the line's color), disabled", T113.Look("markerDrawn") & "/" & T113.Look("markerFilled") & "/" & T113.Look("style") & "/" & T113.Look("disabled") & "/" & T113.Look("antialiased"), "true,true/true,true/polygon,polygon/true,true/false,false") & return after tLog
+   send "scrollbarDrag 3" to scrollbar "Ent.ObSlider_markerLineSize" of tE
+   put ck("the marker's line", T113.Look("markerLineSize"), "3,3") & return after tLog
+   send "mouseUp" to field "Ent.ObOff_antialiased" of tE
+   put ck("x: not set here any more, not kept", T113.Look("antialiased") & "/" & the visible of field "Ent.ObOff_antialiased" of tE & "/" & ("kind:Rock|antialiased" is among the lines of Config.Keys("object_T113")), "true,true/false/false") & return after tLog
+   T113.Check tE, "showName"
+   put ck("Show name: every rock a graphic of its own, with its own name", T113.Look("label") & "/" & the number of items of T113.Look("showName"), tId & "," & tId2 & ",Rock_" & (char 6 to -1 of tId2 + 2) & "/3") & return after tLog
+   dispatch "Ent.ObTyped" to tE with "label", "Big | Rock"
+   put ck("the label instead", T113.Look("label") & "/" & (the text of field "Ent.Script_object" of tE contains (quote & "Big | Rock" & quote)), "Big | Rock,Big | Rock,Big | Rock/true") & return after tLog
+   dispatch "Ent.ObTyped" to tE with "label", "BIG | rock"
+   put ck("only its capitals changed: seen, shown and kept too", T113.Same(T113.Look("label") & the text of field "Ent.Ob_label" of tE & Config.Get("object_T113", "kind:Rock|label"), "BIG | rock,BIG | rock,BIG | rockBIG | rockBIG | rock"), true) & return after tLog
+   T113.Check tE, "showName"
+   put ck("no name: one graphic for rocks of a look again, the same lines in all", T113.Count(T113.Points("VB_")) & "/" & T113.Look("showName"), T113.Count(tWas2) & "/false,false") & return after tLog
+   T113.Check tE, "startArrow"
+   T113.Check tE, "endArrow"
+   put ck("arrows: one a rock", T113.Look("startArrow") & "/" & T113.Look("endArrow"), "true,true,true/true,true,true") & return after tLog
+   ---- visible
+   T113.Check tE, "visible"
+   put ck("not visible: no rock drawn, trees are; still in the game; the preview shows it", T113.Look("lineSize") & "/" & (the points of graphic "VB_1" of tS is tNew) & "/" & Scene.Has(tId) & "/" & (the points of graphic "Ent.Preview" of tE is not empty), "/true/true/true") & return after tLog
+   T113.Check tE, "visible"
+   ---- opaque: ordered, the HUD above
+   HUD.Set "t", "HELLO", 10, 10, 12
+   dispatch "Ent.ClearPick" to tE with "object"
+   dispatch "Ent.ListPick" to tE with 1
+   T113.Check tE, "opaque"
+   put T113.Solid() into tA
+   put ck("opaque: filling below lines, the furthest first, the words on top, below the menu", tA, T113.Expect()) & return after tLog
+   put ck("nothing of them left in the plain graphics", T113.Plain(), 0) & return after tLog
+   T113.Check tE, "opaque"
+   put ck("not opaque: the solid graphics are empty, the plain ones back", T113.Count(T113.Points("VB_OP_")) & "/" & (T113.Plain() > 0), "0/true") & return after tLog
+   HUD.Remove "t"
+   put ck("turned off is set too (over its kind's); the x takes it away", Entity.GetGraphic("all", "opaque"), false) & return after tLog
+   send "mouseUp" to field "Ent.ObOff_opaque" of tE
+   dispatch "Ent.ListPick" to tE with (the number of lines of T113.Ed("list") - 2)
+   put ck("the words: no Opaque, no points", T113.Ed("who") & "/" & the visible of field "Ent.ObCheck_opaque" of tE & "/" & the text of field "Ent.Ob_points" of tE, "words/false/(no object)") & return after tLog
+   ---- the lines it shows, run
+   dispatch "Ent.ListPick" to tE with 2
+   dispatch "Ent.ObTyped" to tE with "label", "Hi"
+   dispatch "Ent.ObTyped" to tE with "dashes", "6"
+   send "scrollbarDrag 2" to scrollbar "Ent.ObSlider_lineSize" of tE
+   dispatch "Ent.ObKeep" to tE with "lineSize"
+   put the text of field "Ent.Script_object" of tE into tA
+   put Graphic.Sig("kind:Rock") into tNew
+   Entity.ClearGraphic "kind:Rock"
+   do tA
+   put ck("its lines, run: the same again", the number of lines of tA & "/" & (Graphic.Sig("kind:Rock") is tNew) & "/" & Entity.GetGraphic("kind:Rock", "label"), "3/true/Hi") & return after tLog
+   send "mouseUp" to field "Ent.Copy_object" of tE
+   put ck("copied: said, and it stays a moment", the text of field "Ent.State" of tE, "copied") & return after tLog
+   dispatch "Player.FxLoad" to tS
+   Entity.ClearGraphic
+   dispatch "Player.FxLoad" to tS
+   put ck("kept for the next start", Entity.GetGraphic("kind:Rock", "lineSize") & "/" & Entity.GetGraphic("kind:Rock", "dashes"), "2/6") & return after tLog
+   Entity.ClearGraphic
+   dispatch "Player.FxLoad" to tS
+   send "mouseUp" to field "Ent.Clear_object" of tE
+   put ck("Take all off: not set, not kept; the effects stay", Entity.GetGraphic("kind:Rock", "lineSize") & "/" & Config.Keys("object_T113") & "/" & T113.Fx(), "//" & tWas) & return after tLog
+   send "scrollbarDrag 5" to scrollbar "Ent.ObSlider_lineSize" of tE
+   dispatch "Ent.ObKeep" to tE with "lineSize"
+   send "mouseUp" to field "Ent.Reset_object" of tE
+   put ck("Reset asks first", the text of field "Ent.Reset_object" of tE & "/" & Config.Keys("object_T113"), "Sure? Click again/kind:Rock|lineSize") & return after tLog
+   send "mouseUp" to field "Ent.Reset_object" of tE
+   put ck("again: gone; the effects stay", Config.Keys("object_T113") & "/" & T113.Fx() & "/" & (Config.Keys("effects_T113") is not empty), "/" & tWas & "/true") & return after tLog
+   dispatch "Ent.TabPick" to tE with "Effects"
    ---------------------------------------------------------------- play, and closing
    dispatch "Ent.PlayPick" to tE
    put ck("Play: the game plays", bPaused & "/" & the text of field "Ent.Play" of tE, "false/Hold still") & return after tLog
@@ -264,7 +354,7 @@ function T113.Plain
    put the long id of card 1 of stack "Play T113" into tC
    put 0 into tN
    repeat with i = 1 to the number of graphics of tC
-      if the short name of graphic i of tC begins with "VB_" and not (the short name of graphic i of tC begins with "VB_FX_") and the points of graphic i of tC is not empty then add 1 to tN
+      if the short name of graphic i of tC begins with "VB_" and not (the short name of graphic i of tC begins with "VB_FX_") and not (the short name of graphic i of tC begins with "VB_OP_") and the points of graphic i of tC is not empty then add 1 to tN
    end repeat
    return tN
 end T113.Plain
@@ -317,3 +407,62 @@ function T113.Graphics
    end repeat
    return tN
 end T113.Graphics
+-- a click on a checkbox; its tick turns over
+command T113.Check pE, pKey
+   local tWas
+   put the visible of graphic ("Ent.ObTick_" & pKey) of pE into tWas
+   send "mouseUp" to field ("Ent.ObCheck_" & pKey) of pE
+   if the visible of graphic ("Ent.ObTick_" & pKey) of pE is tWas then throw "the tick of" && pKey && "did not turn over"
+end T113.Check
+-- a property of each graphic with a look of its own that draws something
+function T113.Look pProp
+   local i, tC, tOut
+   put the long id of card 1 of stack "Play T113" into tC
+   repeat with i = 1 to the number of graphics of tC
+      if the short name of graphic i of tC begins with "VB_FX_" and the points of graphic i of tC is not empty then put the pProp of graphic i of tC & return after tOut
+   end repeat
+   delete the last char of tOut
+   sort lines of tOut
+   replace return with comma in tOut
+   return tOut
+end T113.Look
+-- everything the graphics of that name draw
+function T113.Points pName
+   local i, tC, tOut
+   put the long id of card 1 of stack "Play T113" into tC
+   repeat with i = 1 to the number of graphics of tC
+      if the short name of graphic i of tC begins with pName then put the points of graphic i of tC & return after tOut
+   end repeat
+   return tOut
+end T113.Points
+function T113.Same pA, pB
+   set the caseSensitive to true
+   return pA is pB
+end T113.Same
+-- the solid graphics from the bottom up: F a filling, L lines, with how far the object is; W the words; then M, the menu dots
+function T113.Solid
+   local i, tC, tOut, tG
+   put the long id of card 1 of stack "Play T113" into tC
+   repeat with i = 1 to the number of graphics of tC
+      put the short name of graphic i of tC into tG
+      if tG is "PlayerMenuDots" then put "M" after tOut
+      if not (tG begins with "VB_") or the points of graphic i of tC is empty then next repeat
+      if not (tG begins with "VB_OP_") then
+         put "p" after tOut
+      else if the opaque of graphic i of tC then
+         put "F" after tOut
+      else
+         put "L" after tOut
+      end if
+   end repeat
+   return tOut
+end T113.Solid
+function T113.Expect
+   local tOut, tLine, tId
+   global gSceneObjects
+   repeat for each line tLine in gSceneObjects
+      put word 2 of tLine into tId
+      if RenderMeshPoints(word 1 of tLine, tId) is not empty then put "FL" after tOut
+   end repeat
+   return tOut & "L" & "M"
+end T113.Expect
