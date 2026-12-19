@@ -212,6 +212,14 @@ try
    put T113.Solid() into tA
    put ck("opaque: filling below lines, the furthest first, the words on top, below the menu", tA, T113.Expect()) & return after tLog
    put ck("nothing of them left in the plain graphics", T113.Plain(), 0) & return after tLog
+   -- rocks opaque, trees plain: every plain line lies below the solid ones
+   send "mouseUp" to field "Ent.ObOff_opaque" of tE
+   Entity.SetGraphic "kind:Rock", "opaque", true
+   dispatch "Player.Draw" to tS
+   put T113.Solid() into tA
+   put ck("rocks opaque, trees plain: the plain ones below, the words above", (offset("p", tA) is 1) & "/" & (tA contains "Fp" or tA contains "Lp") & "/" & (tA ends with "LM"), "true/false/true") & return after tLog
+   Entity.SetGraphic "kind:Rock", "opaque", empty
+   T113.Check tE, "opaque"
    T113.Check tE, "opaque"
    put ck("not opaque: the solid graphics are empty, the plain ones back", T113.Count(T113.Points("VB_OP_")) & "/" & (T113.Plain() > 0), "0/true") & return after tLog
    HUD.Remove "t"
@@ -219,6 +227,18 @@ try
    send "mouseUp" to field "Ent.ObOff_opaque" of tE
    dispatch "Ent.ListPick" to tE with (the number of lines of T113.Ed("list") - 2)
    put ck("the words: no Opaque, no points", T113.Ed("who") & "/" & the visible of field "Ent.ObCheck_opaque" of tE & "/" & the text of field "Ent.Ob_points" of tE, "words/false/(no object)") & return after tLog
+   ---- typed by the keyboard: the letters reach the field, past the engine in the message path
+   dispatch "Ent.ListPick" to tE with 2
+   set the defaultStack to "Entity_Editor"
+   focus on field "Ent.Ob_label" of tE
+   select text of field "Ent.Ob_label" of tE
+   type "Hi, Bob"
+   wait 50 milliseconds with messages
+   put ck("typed: the letters are there, the game waits", the text of field "Ent.Ob_label" of tE & "/" & gEntTyping, "Hi, Bob/true") & return after tLog
+   focus on nothing
+   wait 50 milliseconds with messages
+   put ck("left: set and kept, the game goes on", Entity.GetGraphic("kind:Rock", "label") & "/" & Config.Get("object_T113", "kind:Rock|label") & "/" & gEntTyping, "Hi, Bob/Hi, Bob/false") & return after tLog
+   set the defaultStack to "Play T113"
    ---- the lines it shows, run
    dispatch "Ent.ListPick" to tE with 2
    dispatch "Ent.ObTyped" to tE with "label", "Hi"

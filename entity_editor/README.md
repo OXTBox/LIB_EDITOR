@@ -50,7 +50,8 @@ Entity.SetGraphic "all", "opaque", true
 | markerDrawn, markerLineSize, markerFilled | a small square on every corner, in the line's color |
 
 An x beside a property: it is set on this one itself; a click takes it off. Names, arrows and opaque give each object a graphic of its own.
-Script time a frame, 60 objects: 12.7 ms with nothing set, about the same with line size, markers or names, about 22 ms with all opaque.
+Script time a frame, 60 objects, no window: 12.7 ms with nothing set, about the same with line size, markers or names, about 22 ms with all
+opaque. Painting is not in it (60 names are 60 graphics to paint), and dashes and arrows were not measured.
 
 `Entity.GetGraphic`, `Entity.ShownGraphic`, `Entity.ClearGraphic`: ENGINE_CONTRACT.md, section 4.
 
