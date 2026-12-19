@@ -61,4 +61,4 @@ opaque. Painting is not in it (60 names are 60 graphics to paint), and dashes an
 LiveCode takes only three blend modes on these effects (normal, multiply, colorDodge); any other name quietly becomes normal
 (measured in 9.6.3 and OXT-Beyond), so only those are offered.
 
-Tests: `tests/entity_effects_headless.txt` and `tests/entity_graphic_headless.txt` (the calls), `tests/entity_editor_headless.txt` (the window with the real Game Player).
+Tests: `tests/entity_effects_headless.txt` and `tests/entity_graphic_headless.txt` (the calls), `tests/entity_editor_headless.txt` (the window with the real Game Player). `tests/pick_games.sh`: picking in seven real games; `tests/pick_speed_headless.txt`: how long a pick takes.

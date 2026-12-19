@@ -1,0 +1,88 @@
+-- Picking in a real game (Scene.ObjectsAt, Player.PickAt), no window: started, ten steps, the Entity Editor opened; then a pick at
+-- the middle of every drawn object (up to 60). "behind another": which one came first there instead. Run by pick_games.sh.
+local tP, tS, tE, tLine, tId, tXY, tIds, n, nFirst, nIn, nMiss, tMiss, tA, i, tErr, tMax
+local tA2
+global gNoMouse, bPaused, gSceneObjects
+put true into gNoMouse
+put $HOME & "/projects/" into tP
+start using stack (tP & "xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+create invisible stack "Play G"
+set the script of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_DEV/livecode/game_player.livecodescript"), "UTF-8")
+set the script of card 1 of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_" & $PICK_GAME & ".livecodescript"), "UTF-8")
+put "compile:" && the result & return into tLog
+set the uScriptFile of stack "Play G" to tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_" & $PICK_GAME & ".livecodescript"
+set the uGame of stack "Play G" to $PICK_GAME
+set the uLevels of stack "Play G" to 0
+set the rect of stack "Play G" to "0,0,900,600"
+put the long id of stack "Play G" into tS
+set the defaultStack to "Play G"
+start using stack (tP & "LIB_CONFIG/livecode/lib_config.livecodescript")
+if there is not a folder (tP & "LIB_EDITOR/tests/_out_pick_games") then create folder (tP & "LIB_EDITOR/tests/_out_pick_games")
+Config.UseFolder tP & "LIB_EDITOR/tests/_out_pick_games/" & $PICK_GAME
+try
+   dispatch "Player.Start" to tS
+   dispatch "Player.StopTimer" to tS
+   try
+      Loading.Stop
+   end try
+   repeat 10 times
+      dispatch "Game.OnUpdate" to card 1 of stack "Play G"
+   end repeat
+   dispatch "Player.EntityEditor" to tS
+   dispatch "Player.StopTimer" to tS
+   dispatch "Player.Draw" to tS      -- the picture and the game must be at the same moment, as when it stands still
+   put 0 into n
+   put 0 into nFirst
+   put 0 into nMiss
+   put 0 into tMax
+   repeat for each line tLine in gSceneObjects
+      if n >= 60 then exit repeat
+      put word 2 of tLine into tId
+      set the itemDelimiter to comma
+      put G.Middle(RenderMeshPoints(word 1 of tLine, tId)) into tXY
+      if tXY is empty or item 1 of tXY < 0 or item 1 of tXY > 900 or item 2 of tXY < 0 or item 2 of tXY > 600 then next repeat
+      add 1 to n
+      put the milliseconds into tA
+      put Scene.ObjectsAt(item 1 of tXY, item 2 of tXY) into tIds
+      put max(tMax, the milliseconds - tA) into tMax
+      if line 1 of tIds is tId then
+         add 1 to nFirst
+      else
+         put tId & "<" & line 1 of tIds & " " after tA2
+      end if
+      if tId is not among the lines of tIds then
+         add 1 to nMiss
+         put word 2 of tLine & " " after tMiss
+      end if
+   end repeat
+   put "objects" && the number of lines of gSceneObjects & ", drawn middles on screen" && n & ", first" && nFirst & ", not found" && nMiss && "(" & tMiss & "), slowest ms" && tMax & return after tLog
+   put ck("every drawn object is found at its middle", nMiss & "/" & (n > 0), "0/true") & return after tLog
+   put "behind another:" && char 1 to 300 of tA2 & return after tLog
+   put the long id of stack "Entity_Editor" into tE
+   dispatch "Player.PickAt" to tS with 450, 330
+   dispatch function "Ent.Now" to tE with "who"
+   put "a click at 450,330:" && the result && "of" && the number of lines of Scene.ObjectsAt(450, 330) after tLog
+catch tErr
+   put "FAIL threw" && line 1 to 4 of tErr after tLog
+end try
+return tLog
+--HANDLERS--
+function G.Middle pPoints
+   local l, x0, x1, y0, y1
+   set the itemDelimiter to comma
+   repeat for each line l in pPoints
+      if l is empty then next repeat
+      if x0 is empty then
+         put item 1 of l into x0
+         put x0 into x1
+         put item 2 of l into y0
+         put y0 into y1
+      end if
+      put min(x0, item 1 of l) into x0
+      put max(x1, item 1 of l) into x1
+      put min(y0, item 2 of l) into y0
+      put max(y1, item 2 of l) into y1
+   end repeat
+   if x0 is empty then return empty
+   return round((x0 + x1) / 2) & comma & round((y0 + y1) / 2)
+end G.Middle

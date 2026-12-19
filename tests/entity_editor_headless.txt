@@ -3,8 +3,8 @@
 -- the script line, what is kept, Reset, the old Effects page's values. (Was LIB_SCREENS t113.)
 -- Run: python3 -I ~/projects/OXT-BEYOND/tests/oxt_headless.py --engine both ~/projects/LIB_EDITOR/tests/entity_editor_headless.txt
 local tP, tS, tC, tGame, tOut, tWas, tErr, i
-local tA, tN, tId, tId2, tE, tObjs, tNew, tWas2
-global gNoMouse, bPaused, gSceneObjects, gEntTyping
+local tA2, tA, tN, tId, tId2, tE, tObjs, tNew, tWas2
+global gMeshCache, gNoMouse, bPaused, gSceneObjects, gEntTyping
 put true into gNoMouse
 put $HOME & "/projects/" into tP
 put tP & "LIB_EDITOR/tests/_out_entity_editor_" & the version into tOut      -- one an engine: both can run at once
@@ -321,6 +321,12 @@ try
    put Scene.ObjectsAt(item 1 of tA, item 2 of tA) into tN
    put ck("a room one is in comes last", line 1 of tN & "/" & line -1 of tN, tId & "/" & tNew) & return after tLog
    Entity.Kill tNew
+   Mesh.Define "NoSize", MeshBox(200,200,20)
+   delete variable gMeshCache["NoSize"]["radius"]
+   put Entity.Spawn("NoSize",0,0,-400,"green") into tNew
+   put Camera.WorldToScreen(80,80,-400) into tA2
+   put ck("a mesh that does not know its size is found", tNew is among the lines of Scene.ObjectsAt(item 1 of tA2, item 2 of tA2), true) & return after tLog
+   Entity.Kill tNew
    -- a maze is one mesh round everything in it, and its front is nearer than they are
    Mesh.Define "Maze", MeshBox(500,60,500)
    put Entity.Spawn("Maze",0,0,200,"green") into tNew
@@ -349,14 +355,15 @@ try
    dispatch function "Player.PicksObjects" to tS
    put ck("while it plays: no picking", the result & "/" & T113.Ed("who"), "false/all") & return after tLog
    set the script of card 1 of stack "Play T113" to tGame & cr & "on Game.OnClick pX, pY, pButton" & cr & "set the uClicks of me to (the uClicks of me) & pButton" & cr & "end Game.OnClick" & cr
-   dispatch "mouseUp" to tS with 1
+   dispatch "mouseUp" to tC with 1
    put ck("a click while it plays: the game's", the uClicks of tC, 1) & return after tLog
    dispatch "Ent.PlayPick" to tE
    dispatch "Player.StopTimer" to tS
    dispatch function "Player.PicksObjects" to tS
    put ck("still again: picking", the result, true) & return after tLog
-   dispatch "mouseUp" to tS with 1
-   put ck("a click while it stands still: not the game's", the uClicks of tC, 1) & return after tLog
+   set the text of field "Ent.State" of tE to empty
+   dispatch "mouseUp" to tC with 1         -- no mouse here: it is at 0,0, an empty place
+   put ck("a click on the card while it stands still: the editor's, not the game's", the uClicks of tC & "/" & the text of field "Ent.State" of tE, "1/no object there") & return after tLog
    dispatch "Player.Draw" to tS
    ---------------------------------------------------------------- play, and closing
    dispatch "Ent.PlayPick" to tE
