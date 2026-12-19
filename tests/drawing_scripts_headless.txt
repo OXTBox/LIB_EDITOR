@@ -13,6 +13,9 @@ Config.UseFolder tOut & "/Config"
 create invisible stack "Play G"
 set the script of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_DEV/livecode/game_player.livecodescript"), "UTF-8")
 put ck("the player compiles", the result, empty) & return after tLog
+Config.UseFolder empty
+put ck("for real: Documents/Vibecode3D/Data/Games, the settings in My Games", (Config.GamesFolder() ends with "/Vibecode3D/Data/Games") & (Config.GamesFolder() contains "My Games") & (Config.Folder() ends with "/My Games/Vibecode3D/Config"), "truefalsetrue") & return after tLog
+Config.UseFolder tOut & "/Config"
 set the script of card 1 of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_BatDuel.livecodescript"), "UTF-8")
 put ck("Bat Duel compiles", the result, empty) & return after tLog
 set the uScriptFile of stack "Play G" to tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_BatDuel.livecodescript"
@@ -137,6 +140,26 @@ try
    dispatch "Player.StopTimer" to tS
    put ck("picked there: the first game, its title too", the uGame of tS & "/" & the title of tS, "BatDuel/X | BatDuel | Y") & return after tLog
    put ck("the first game: its own bat as it was", Entity.GetShape("kind:Duel.Bat"), tMine) & return after tLog
+
+   ---------------------------------------------------------------- what goes to another computer
+   put tOut & "/Games/My_Duel/look.txt" into tFile
+   put D.Text(tFile) into tBoxes
+   put ck("look.txt: effects, shapes, the glow", (tBoxes contains ("effects" & tab & "kind:Duel.Ball|outerGlow" & tab)) & (tBoxes contains ("shapes" & tab & "kind:Duel.Bat|shape" & tab & "script:bat_003.txt")) & (tBoxes contains ("neon" & tab & "glow" & tab & "5")), "truetruetrue") & return after tLog
+   -- the other computer: its settings are empty, the game's folder is copied there
+   D.Wipe tOut & "/Config"
+   Config.UseFolder tOut & "/Config"
+   dispatch "Player.OpenVersion" to tS with "My_Duel"
+   dispatch "Player.StopTimer" to tS
+   put ck("the folder alone brings all of it", (Entity.GetShape("kind:Duel.Bat") is tBad) & (Entity.GetEffect("kind:Duel.Ball", "outerGlow") contains "opacity=99") & Config.Get("neon_My_Duel", "glow"), "truetrue5") & return after tLog
+   Config.Clear "effects_My_Duel"
+   D.Start tS
+   put ck("taken once: what is taken off there stays off", Entity.GetEffect("kind:Duel.Ball", "outerGlow"), empty) & return after tLog
+   put tBoxes & "effects" & tab & "kind:Duel.Edge|outerGlow" & tab & "opacity=44" & return into url ("binfile:" & tFile)
+   Config.Set "object_My_Duel", "kind:Duel.Edge|lineSize", "3"
+   D.Start tS
+   put ck("a newer look.txt is taken, what it says nothing of stays", (Entity.GetEffect("kind:Duel.Edge", "outerGlow") contains "opacity=44") & Entity.GetGraphic("kind:Duel.Edge", "lineSize"), "true3") & return after tLog
+   dispatch "Player.OpenVersion" to tS with "BatDuel"
+   dispatch "Player.StopTimer" to tS
 
    ---------------------------------------------------------------- the name typed in the window
    dispatch "Player.SaveGameAs" to tS
