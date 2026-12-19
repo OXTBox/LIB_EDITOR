@@ -39,7 +39,7 @@ try
    -- the same game with no files: boxes of the same size, the same picture
    put gDrawFolder into tWas
    Shape.Begin
-   put empty into gDrawFolder
+   put tOut & "/nothing here" into gDrawFolder
    dispatch "Game.OnStart" to card 1 of stack "Play G"
    put ck("no files: the game plays on, the same picture", D.Picture() is tOwn and tOwn is not empty, true) & return after tLog
    put tWas into gDrawFolder
