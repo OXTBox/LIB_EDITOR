@@ -107,7 +107,7 @@ end Shape.Make
   another computer brings its whole look. A look.txt from elsewhere is taken once: its lines win, what it says nothing of stays.
 - `... > Save game as...` asks for a name and goes on as that game: its own settings and drawings, the first game's script
   (`Games/<Name>/game.txt` says which). `... > Saved games` goes from one to the other; `Game_Player.exe <Name>`
-  opens one. In the GAME_Browser's list too, once its stack is built again. The game's own files are never written.
+  opens one. In the GAME_Browser's list too. The game's own files are never written.
 - "The game's own shape" and "Reset all shapes" stop using the user's files; they do not delete them.
 
 LiveCode takes only three blend modes on these effects (normal, multiply, colorDodge); any other name quietly becomes normal
