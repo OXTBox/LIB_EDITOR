@@ -84,4 +84,4 @@ Entity.SetShape "kind:Rock", empty                   -- the game's own again
 LiveCode takes only three blend modes on these effects (normal, multiply, colorDodge); any other name quietly becomes normal
 (measured in 9.6.3 and OXT-Beyond), so only those are offered.
 
-Tests: `tests/entity_effects_headless.txt` and `tests/entity_graphic_headless.txt` (the calls), `tests/entity_editor_headless.txt` (the window with the real Game Player). `tests/entity_shape_headless.txt`, `tests/shape_games.sh` (ten real games), `tests/shape_speed_headless.txt` (run it alone): shapes. `tests/pick_games.sh`: picking in seven real games; `tests/pick_speed_headless.txt`: how long a pick takes.
+Tests: `tests/entity_effects_headless.txt` and `tests/entity_graphic_headless.txt` (the calls), `tests/entity_editor_headless.txt` (the window with the real Game Player). `tests/entity_shape_headless.txt`, `tests/entity_shape_skin_headless.txt`, `tests/shape_games.sh` (ten real games), `tests/shape_speed_headless.txt` (run it alone): shapes. `tests/pick_games.sh`: picking in seven real games; `tests/pick_speed_headless.txt`: how long a pick takes.

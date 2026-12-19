@@ -1,0 +1,36 @@
+-- A shape (Entity.SetShape) on a kind that already wears a skin (gV3DSkin, Replace With Model), no window.
+-- Run: python3 -I ~/projects/OXT-BEYOND/tests/oxt_headless.py --engine both ~/projects/LIB_EDITOR/tests/entity_shape_skin_headless.txt
+local tP, tId, tSkin, tFile, tErr, tR
+global gNoMouse, gV3DSkin, gMeshCache
+put true into gNoMouse
+put $HOME & "/projects/" into tP
+start using stack (tP & "xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+create invisible stack "Play P"
+set the uScriptFile of stack "Play P" to tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_P.livecodescript"
+set the rect of stack "Play P" to "0,0,900,600"
+set the defaultStack to "Play P"
+try
+   Vibe.Begin "0,0,900,600"
+   Cull.SetDefault 0
+   Shape.Begin
+   put tP & "LIB_EDITOR/tests/_out_shape_skin_" & the version into tFile      -- one an engine: both can run at once
+   if there is not a folder tFile then create folder tFile
+   put "/three_lines.wtf" after tFile
+   put "#Vertices:" & return & "4" & return & "0,0,0,0" & return & "1,0,0,0" & return & "0,1,0,0" & return & "0,0,1,0" & return & "#Edges:" & return & "3" & return & "0,1" & return & "0,2" & return & "0,3" into url ("file:" & tFile)
+   put tFile into gV3DSkin["Rock"]
+   Mesh.Define "Rock", Mesh.Box(40,40,40)
+   put Entity.Spawn("Rock",0,0,200,"orange") into tId
+   Render.BeginFrame
+   put RenderMeshPoints("Rock", tId) into tSkin
+   put gMeshCache["Rock"]["radius"] into tR
+   put ck("the skin is drawn", gMeshCache["Rock"]["edgeCount"], 3) & return after tLog
+   Entity.SetShape "kind:Rock", "gen:Vehicles/car"
+   put ck("the shape wins over it, the same radius", the result & "/" & gMeshCache["Rock"]["edgeCount"] & "/" & (gMeshCache["Rock"]["radius"] is tR), "/52/true") & return after tLog
+   Mesh.Define "Rock", Mesh.Box(40,40,40)
+   put ck("defined again: still the shape", gMeshCache["Rock"]["edgeCount"], 52) & return after tLog
+   Entity.ClearShape "kind:Rock"
+   put ck("off: the skin is back, the same picture", RenderMeshPoints("Rock", tId) is tSkin, true) after tLog
+catch tErr
+   put "FAIL threw" && line 1 to 4 of tErr after tLog
+end try
+return tLog
