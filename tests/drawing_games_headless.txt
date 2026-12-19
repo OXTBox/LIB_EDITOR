@@ -1,0 +1,82 @@
+-- The games whose drawing is in scripts of its own: each kind is exactly the mesh the game used to make itself, the game plays on,
+-- and every script is found (none falls back to the box). A new game: a line in tAll.
+-- Run: python3 -I ~/projects/OXT-BEYOND/tests/oxt_headless.py --engine both ~/projects/LIB_EDITOR/tests/drawing_games_headless.txt
+local tP, tS, tErr, tAll, tLine, tGame, tKind, tNew, tOld, tN, tBad, tR
+global gNoMouse, gMeshCache, gSceneObjects
+put true into gNoMouse
+put $HOME & "/projects/" into tP
+put "BatDuel|Duel.Bat|Mesh.Box(14, 120, 14)" & return & "BatDuel|Duel.Ball|Mesh.Box(16, 16, 16)" & return & "BatDuel|Duel.Edge|Mesh.Box(900, 4, 4)" & return & \
+      "RockField|Rock.Ship|Mesh.Pyramid(3, 14, 30)" & return & "RockField|Rock.Big|Mesh.Prism(7, 40, 20)" & return & \
+      "RockField|Rock.Small|Mesh.Prism(5, 18, 14)" & return & "RockField|Rock.Shot|Mesh.Box(5, 5, 5)" into tAll
+start using stack (tP & "xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+start using stack (tP & "LIB_CONFIG/livecode/lib_config.livecodescript")
+Config.UseFolder tP & "LIB_EDITOR/tests/_out_drawing_games/none"
+create invisible stack "Play G"
+set the script of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_DEV/livecode/game_player.livecodescript"), "UTF-8")
+set the rect of stack "Play G" to "0,0,900,600"
+put the long id of stack "Play G" into tS
+set the defaultStack to "Play G"
+try
+   repeat for each line tLine in tAll
+      set the itemDelimiter to "|"
+      put item 2 of tLine into tKind
+      if item 1 of tLine is not tGame then
+         if tGame is not empty then put G.Plays(tS, tGame) & return after tLog
+         put item 1 of tLine into tGame
+         set the script of card 1 of stack "Play G" to textDecode(url ("binfile:" & tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_" & tGame & ".livecodescript"), "UTF-8")
+         put ck(tGame & " compiles", the result, empty) & return after tLog
+         set the uScriptFile of stack "Play G" to tP & "LIB_GAMES/Vibecode3D_Games/Vibecode3D_Play_" & tGame & ".livecodescript"
+         set the uGame of stack "Play G" to tGame
+         dispatch "Player.Start" to tS
+         dispatch "Player.StopTimer" to tS
+         try
+            Loading.Stop
+         catch tErr
+         end try
+         put ck(tGame & ": no script failed", Shape.Faults(), empty) & return after tLog
+      end if
+      set the itemDelimiter to "|"
+      put Mesh.Get(tKind) into tNew
+      put value(item 3 of tLine) into tOld
+      put Mesh.Finalize(tOld) into tOld
+      put ck(tKind & ": its own script", Shape.Drawing(tKind) contains "Shape.Make", true) & return after tLog
+      put ck(tKind & ": as it was", G.Points(tNew) is G.Points(tOld) and tNew["faces"] is tOld["faces"] and tNew["radius"] is tOld["radius"] and tNew["count"] > 2, true) & return after tLog
+   end repeat
+   put G.Plays(tS, tGame) & return after tLog
+   -- a host that names no folder (the xt3d bench, the Python window, the Comfy player): found from the game's file
+   global gDrawFolder
+   put empty into gDrawFolder
+   Shape.Begin
+   put ck("no folder named by the host: found beside the game's file", Shape.Drawing("Rock.Ship") contains "Mesh.Pyramid", true) after tLog
+catch tErr
+   put "FAIL threw" && line 1 to 4 of tErr after tLog
+end try
+return tLog
+--HANDLERS--
+function G.Points pMesh
+   local i, tOut
+   repeat with i = 1 to pMesh["count"]
+      put pMesh["vx"][i] & comma & pMesh["vy"][i] & comma & pMesh["vz"][i] & return after tOut
+   end repeat
+   return tOut
+end G.Points
+-- ninety steps with the fire key held and let go, a drawing each ten; then one kind another shape, its radius stays
+function G.Plays pS, pGame
+   local i, tErr, tKind, tR, tHow
+   global gSceneObjects, gMeshCache
+   try
+      repeat with i = 1 to 90
+         if pGame is "RockField" then dispatch "Rock.TestKeys" to card 1 of pS with item (i mod 2 + 1) of "32,65363"
+         dispatch "Game.OnUpdate" to card 1 of pS
+         if i mod 10 is 0 then dispatch "Player.Draw" to pS
+      end repeat
+      put word 1 of line 1 of gSceneObjects into tKind
+      put gMeshCache[tKind]["radius"] into tR
+      Entity.SetShape "kind:" & tKind, "gen:Vehicles/car"
+      put the result & (gMeshCache[tKind]["radius"] is tR) into tHow
+      dispatch "Player.Draw" to pS
+   catch tErr
+      put line 1 to 3 of tErr into tHow
+   end try
+   return ck(pGame & ": played, another shape on, its radius stays", tHow, true)
+end G.Plays
