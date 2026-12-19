@@ -11,6 +11,7 @@ The owner's brief (About_Lib_editor.txt, 2026-11-14):
 |---|---|
 | `PLAN.md` | what classic level editors (Forge, Anvil, the Tomb Raider Level Editor) teach, what we have, what we need, the examples |
 | `examples/` | one method each, as small Vibecode3D game cards (E01, E02 ...): lessons for the engine first, tools later |
+| `entity_editor/` | the **Entity Editor** (18 Dec 2026): glow, shadow ... on every object of a running game, opened from the Game Player |
 | `tests/headless.sh` | run an example with no window: `tests/headless.sh E01_Blocks E01 "0:5"` |
 
 ## The cards (each one method, keys in its header)

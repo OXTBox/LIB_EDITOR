@@ -1,0 +1,67 @@
+-- The effect calls (LIB_ig3d contract_calls, 18 Dec 2026): Entity.SetEffect / GetEffect / ShownEffect / ClearEffects on the
+-- engine library alone: settings put right, an object over its kind over everyone, saying why not.
+-- Run: python3 -I ~/projects/OXT-BEYOND/tests/oxt_headless.py --engine both ~/projects/LIB_EDITOR/tests/entity_effects_headless.txt
+local tId, tA, tErr, tN
+global gSceneObjects, gEntityFx, gEntityFxN
+start using stack ($HOME & "/projects/xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+try
+   create invisible stack "T.View"
+   set the defaultStack to "T.View"
+   Vibe.Begin "0,0,900,600"
+   Mesh.Define "Rock", MeshPyramid(5,30,50)
+   put Entity.Spawn("Rock",0,0,200,"orange") into tId
+   put ck("no effect at first", Entity.ShownEffect(tId, "outerGlow"), empty) & return after tLog
+   Entity.SetEffect "all", "outerglow", "size=8;color=red"
+   put ck("the result: empty; named settings, the rest standard", the result & "|" & Entity.GetEffect("all", "outerGlow"), "|color=255,0,0;blendMode=normal;opacity=255;filter=gaussian;size=8;spread=0") & return after tLog
+   put ck("an object shows everyone's", item 1 of Entity.ShownEffect(tId, "outerGlow"), "color=255") & return after tLog
+   Entity.SetEffect "kind:Rock", "outerGlow", "on"
+   put ck("its kind's wins over everyone's", Entity.ShownEffect(tId, "outerGlow") begins with "color=own;", true) & return after tLog
+   put ck("another kind still shows everyone's", Entity.ShownEffect("kind:Tree", "outerGlow") begins with "color=255,0,0;", true) & return after tLog
+   Entity.SetEffect tId, "outerGlow", "off"
+   put ck("its own off wins", Entity.GetEffect(tId, "outerGlow") & "|" & Entity.ShownEffect(tId, "outerGlow"), "off|") & return after tLog
+   Entity.SetEffect tId, "outerGlow", empty
+   put ck("not set any more: the kind's again, nothing left behind", (Entity.ShownEffect(tId, "outerGlow") begins with "color=own;") & "|" & (("object:" & tId) is among the lines of the keys of gEntityFx), "true|false") & return after tLog
+   put ck("the laser and the words don't take everyone's (all = all objects)", Entity.ShownEffect("shots", "outerGlow") & Entity.ShownEffect("words", "outerGlow"), empty) & return after tLog
+   ---- an array, as LiveCode itself gives one
+   -- messages locked: the engine library hears a new stack open and builds its own start scene over ours
+   lock messages
+   create invisible stack "T.Fx"
+   set the defaultStack to "T.Fx"
+   create graphic "g"
+   put "10,200,30" into tA["color"]
+   put 7 into tA["size"]
+   set the dropShadow of graphic "g" to tA
+   put the dropShadow of graphic "g" into tA
+   Entity.SetEffect "words", "dropShadow", tA
+   put ck("an effect array taken from a control", the result & "|" & (Entity.GetEffect("words", "dropShadow") contains "color=10,200,30") & "|" & (Entity.GetEffect("words", "dropShadow") contains "size=7;"), "|true|true") & return after tLog
+   delete stack "T.Fx"
+   set the defaultStack to "T.View"
+   unlock messages
+   Entity.SetEffect "all", "blendLevel", 130
+   put ck("see-through: a number, in range", Entity.GetEffect("all", "blendLevel"), "level=100") & return after tLog
+   Entity.SetEffect "all", "dropShadow", "angle=-30;distance=9999;blendMode=COLORDODGE;filter=Box2Pass"
+   put ck("put in range, names as LiveCode has them", Entity.GetEffect("all", "dropShadow"), "color=half;blendMode=colorDodge;opacity=191;filter=box2pass;size=3;spread=0;distance=255;angle=330") & return after tLog
+   put gEntityFxN into tN
+   Entity.SetEffect "all", "dropShadow", "angle=330;distance=255;blendMode=colorDodge;filter=box2pass"
+   put ck("the same again is no change", gEntityFxN, tN) & return after tLog
+   ---- why not
+   Entity.SetEffect "Rock_999", "outerGlow", "on"
+   put ck("no such object", the result, "Entity.SetEffect: no object Rock_999") & return after tLog
+   Entity.SetEffect "all", "glitter", "on"
+   put ck("no such effect", the result begins with "Entity.SetEffect: not an effect: glitter", true) & return after tLog
+   Entity.SetEffect "all", "colorOverlay", "size=3"
+   put ck("no such setting", the result, "Entity.SetEffect: colorOverlay has no setting " & quote & "size" & quote) & return after tLog
+   Entity.SetEffect "all", "innerGlow", "blendMode=screen"
+   put ck("a blend mode LiveCode would quietly make normal", the result, "Entity.SetEffect: innerGlow blendMode can't be " & quote & "screen" & quote) & return after tLog
+   Entity.SetEffect "all", "innerGlow", "color=1,2"
+   put ck("half a color", the result contains "can't be", true) & return after tLog
+   put ck("a refused effect changes nothing", Entity.GetEffect("all", "innerGlow"), empty) & return after tLog
+   Entity.ClearEffects "kind:Rock"
+   put ck("one cleared: everyone's counts", Entity.ShownEffect(tId, "outerGlow") begins with "color=255,0,0;", true) & return after tLog
+   Entity.ClearEffects
+   put ck("all cleared", the keys of gEntityFx, empty) & return after tLog
+catch tErr
+   put "FAIL threw: " & line 1 to 6 of tErr & return after tLog
+end try
+if there is a stack "T.View" then delete stack "T.View"
+return tLog
