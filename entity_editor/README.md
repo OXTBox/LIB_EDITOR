@@ -86,7 +86,8 @@ Entity.SetShape "kind:Rock", empty                   -- the game's own again
 
 ## Drawing scripts, Save game, Save game as... (19 Dec)
 
-A game may keep its drawing apart from its rules. Bat Duel was the first, Rock Field the second:
+A game may keep its drawing apart from its rules. Eleven do: Bat Duel, Rock Field, Wall Breaker, Long Worm, Sky Raiders, Vine Run,
+Cross Traffic, Stack Down, Soft Landing, City Shield, Deep Dive:
 
 ```
 Mesh.Define "Duel.Bat", Mesh.Drawn("Duel.Bat", 14, sBatH, 14)                     in the game: only the size its rules use
@@ -99,6 +100,9 @@ end Shape.Make
 ```
 
 - Folder: the kind, with `_` for anything but letters, digits, `-` and `_`. The file with the highest number counts; older ones can stay.
+- Numbered kinds are a family: `Vine.Pit3` is drawn by `Vine_Pit3/` when there is one, else by `Vine_Pit/`. One script for all the pits.
+  The Shape tab, and the user's own files, work on one number only (`Vine.Pit3`, folder `Vine_Pit3`): a file of the user's in `Vine_Pit` is
+  not used, for no object is called that.
 - No file, or one that fails: a box of that size, so the game still plays. The window and GAME_PLAYER_ERRORS.txt say what failed.
 - The user's own: `Documents/Vibecode3D/Data/Games/<Game>/Data/Scripts/Wireframe/<Kind_Name>/`, the same form, for every game, also
   one without drawing scripts. Looked for at each start: a file put there is enough. Scaled into the game's size, as any shape.

@@ -8,6 +8,41 @@ put $HOME & "/projects/" into tP
 put "BatDuel|Duel.Bat|Mesh.Box(14, 120, 14)" & return & "BatDuel|Duel.Ball|Mesh.Box(16, 16, 16)" & return & "BatDuel|Duel.Edge|Mesh.Box(900, 4, 4)" & return & \
       "RockField|Rock.Ship|Mesh.Pyramid(3, 14, 30)" & return & "RockField|Rock.Big|Mesh.Prism(7, 40, 20)" & return & \
       "RockField|Rock.Small|Mesh.Prism(5, 18, 14)" & return & "RockField|Rock.Shot|Mesh.Box(5, 5, 5)" into tAll
+put return & "WallBreaker|Wall.Bat|Mesh.Box(150, 14, 14)" after tAll
+put return & "WallBreaker|Wall.Ball|Mesh.Box(14, 14, 14)" after tAll
+put return & "WallBreaker|Wall.Brick|Mesh.Box(78, 20, 14)" after tAll
+put return & "LongWorm|Worm.Seg|Mesh.Box(24, 24, 14)" after tAll
+put return & "LongWorm|Worm.Food|Mesh.Box(14, 14, 14)" after tAll
+put return & "LongWorm|Worm.Wall|Mesh.Box(28, 28, 20)" after tAll
+put return & "LongWorm|Worm.Rim|Mesh.Box(908, 608, 4)" after tAll
+put return & "SkyRaiders|Raid.Raider|Mesh.Box(40, 24, 14)" after tAll
+put return & "SkyRaiders|Raid.Cannon|Mesh.Pyramid(4, 26, 30)" after tAll
+put return & "SkyRaiders|Raid.Shot|Mesh.Box(4, 16, 4)" after tAll
+put return & "SkyRaiders|Raid.Bomb|Mesh.Box(6, 12, 6)" after tAll
+put return & "SkyRaiders|Raid.Shield|Mesh.Box(70, 20, 14)" after tAll
+put return & "VineRun|Vine.Runner|Mesh.Box(22, 46, 12)" after tAll
+put return & "VineRun|Vine.Log|Mesh.Prism(8, 16, 30)" after tAll
+put return & "VineRun|Vine.Gem|Mesh.Pyramid(4, 12, 18)" after tAll
+put return & "VineRun|Vine.Rope|Mesh.Box(4, 230, 4)" after tAll
+put return & "VineRun|Vine.Pit1|Mesh.Box(70, 60, 30)" after tAll
+put return & "VineRun|Vine.Floor1|Mesh.Box(238, 6, 30)" after tAll
+put return & "VineRun|Vine.FloorEnd|Mesh.Box(592, 6, 30)" after tAll
+put return & "CrossTraffic|Cross.Walker|Mesh.Box(24, 30, 12)" after tAll
+put return & "CrossTraffic|Cross.Car|Mesh.Box(70, 30, 16)" after tAll
+put return & "CrossTraffic|Cross.Strip|Mesh.Box(900, 4, 4)" after tAll
+put return & "StackDown|Stack.Block|Mesh.Box(26, 26, 14)" after tAll
+put return & "StackDown|Stack.Well|Mesh.Box(308, 548, 4)" after tAll
+put return & "SoftLanding|Land.Lander|Mesh.Pyramid(4, 16, 26)" after tAll
+put return & "SoftLanding|Land.Rock1|Mesh.Box(50, 172, 20)" after tAll
+put return & "SoftLanding|Land.Rock18|Mesh.Box(50, 150, 20)" after tAll
+put return & "CityShield|City.Block|Mesh.Box(70, 40, 20)" after tAll
+put return & "CityShield|City.Streak|Mesh.Box(6, 18, 6)" after tAll
+put return & "CityShield|City.Cross|Mesh.Prism(4, 14, 4)" after tAll
+put return & "CityShield|City.Burst|Mesh.Prism(12, 10, 4)" after tAll
+put return & "DeepDive|Dive.Diver|Mesh.Box(34, 16, 12)" after tAll
+put return & "DeepDive|Dive.Fish|Mesh.Pyramid(3, 14, 36)" after tAll
+put return & "DeepDive|Dive.Pearl|Mesh.Sphere(8, 4, 6)" after tAll
+put return & "DeepDive|Dive.Line|Mesh.Box(900, 3, 3)" after tAll
 start using stack (tP & "xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
 start using stack (tP & "LIB_CONFIG/livecode/lib_config.livecodescript")
 Config.UseFolder tP & "LIB_EDITOR/tests/_out_drawing_games/none"
@@ -34,6 +69,7 @@ try
          catch tErr
          end try
          put ck(tGame & ": no script failed", Shape.Faults(), empty) & return after tLog
+         put ck(tGame & ": levels 1 to 5, every kind has its script, none failed", G.Levels(tS, tGame), empty) & return after tLog
       end if
       set the itemDelimiter to "|"
       put Mesh.Get(tKind) into tNew
@@ -43,11 +79,24 @@ try
       put ck(tKind & ": as it was", G.Points(tNew) is G.Points(tOld) and tNew["faces"] is tOld["faces"] and tNew["radius"] is tOld["radius"] and tNew["count"] > 2, true) & return after tLog
    end repeat
    put G.Plays(tS, tGame) & return after tLog
-   -- a host that names no folder (the xt3d bench, the Python window, the Comfy player): found from the game's file
+   -- the family of a numbered kind: the kind's own folder first, then the one without the number
    global gDrawFolder
+   put tP & "LIB_GAMES/Vibecode3D_Games/VineRun/Data/Scripts/Wireframe" into gDrawFolder
+   Shape.Begin
+   put ck("Vine.Pit3 is drawn by Vine_Pit", line 1 of Shape.Drawing("Vine.Pit3") & "/" & line 1 of Shape.Drawing("Vine.Pit12"), "-- Vine.Pit/-- Vine.Pit") & return after tLog
+   put ck("a number without a family has none", Shape.Drawing("Vine.Nothing3") & Shape.Drawing("3"), empty) & return after tLog
+   put tP & "LIB_EDITOR/tests/_out_drawing_family_" & the version into gDrawFolder
+   if there is not a folder gDrawFolder then create folder gDrawFolder
+   if there is not a folder (gDrawFolder & "/A_Pit") then create folder (gDrawFolder & "/A_Pit")
+   if there is not a folder (gDrawFolder & "/A_Pit3") then create folder (gDrawFolder & "/A_Pit3")
+   put "-- A.Pit" into url ("binfile:" & gDrawFolder & "/A_Pit/pit_001.txt")
+   put "-- A.Pit3" into url ("binfile:" & gDrawFolder & "/A_Pit3/pit3_001.txt")
+   Shape.Begin
+   put ck("its own folder comes first", Shape.Drawing("A.Pit3") & "/" & Shape.Drawing("A.Pit4"), "-- A.Pit3/-- A.Pit") & return after tLog
+   -- a host that names no folder (the xt3d bench, the Python window, the Comfy player): found from the game's file
    put empty into gDrawFolder
    Shape.Begin
-   put ck("no folder named by the host: found beside the game's file", Shape.Drawing("Rock.Ship") contains "Mesh.Pyramid", true) after tLog
+   put ck("no folder named by the host: found beside the game's file", Shape.Drawing("Dive.Fish") contains "Mesh.Pyramid", true) & return after tLog
 catch tErr
    put "FAIL threw" && line 1 to 4 of tErr after tLog
 end try
@@ -60,6 +109,29 @@ function G.Points pMesh
    end repeat
    return tOut
 end G.Points
+-- every level: a kind without a script would be a box and nobody told; the bat as wide as the level says. Level 1 again at the end
+function G.Levels pS, pGame
+   local tPre, tLevel, tKind, tBad, tErr, tB
+   global gMeshCache
+   put item (itemOffset(pGame, "BatDuel,RockField,WallBreaker,LongWorm,SkyRaiders,VineRun,CrossTraffic,StackDown,SoftLanding,CityShield,DeepDive")) of \
+         "Duel,Rock,Wall,Worm,Raid,Vine,Cross,Stack,Land,City,Dive" into tPre
+   try
+      repeat for each item tLevel in "2,3,4,5,1"
+         dispatch (tPre & ".StartLevel") to card 1 of pS with tLevel
+         if it is not "handled" then put "no StartLevel; " after tBad
+         repeat for each line tKind in the keys of gMeshCache
+            if tKind begins with (tPre & ".") and not (Shape.Drawing(tKind) contains "Shape.Make") then put tKind && "level" && tLevel & "; " after tBad
+         end repeat
+         if pGame is "WallBreaker" then
+            put Shape.Bounds(Mesh.Get("Wall.Bat")) into tB
+            if round(item 2 of tB - item 1 of tB) is not item tLevel of "150,140,130,120,110" then put "bat" && tB && "level" && tLevel & "; " after tBad
+         end if
+      end repeat
+   catch tErr
+      put line 1 to 3 of tErr after tBad
+   end try
+   return tBad & Shape.Faults()
+end G.Levels
 -- ninety steps with the fire key held and let go, a drawing each ten; then one kind another shape, its radius stays
 function G.Plays pS, pGame
    local i, tErr, tKind, tR, tHow
