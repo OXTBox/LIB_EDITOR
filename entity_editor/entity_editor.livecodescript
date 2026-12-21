@@ -1163,6 +1163,8 @@ command Ent.ShowShape
       end if
       if Shape.Swaps(tKind) then
          put "~ Locked: this game swaps this shape itself while it plays." into tText
+         -- many small things as one drawing with a point each (Dot Maze's dots): a model here would be one for all of them
+         if Entity.GetGraphic("kind:" & tKind, "markerDrawn") is true then put "~ Locked: all of these are one drawing, a marker on each point. Change the marker's shape on the Object tab." into tText
          if tShape is not empty then
             put " The game's own shape (below) takes yours off." after tText
          end if
