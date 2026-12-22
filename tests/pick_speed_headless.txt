@@ -151,7 +151,9 @@ try
    dispatch "Ent.TabPick" to tE with "Action"
    put ck("Action tells where it is", the text of field "Ent.Facts_Action" of tE contains ("0,  0,  200"), true) & return after tLog
    dispatch "Ent.TabPick" to tE with "Shape"
-   put ck("Shape tells its mesh", the text of field "Ent.Facts_Shape" of tE contains ("Rock"), true) & return after tLog
+   -- 22 Dec 2026: the Shape tab became the real one (5de5d42): no Ent.Facts_Shape field any more; ask its own field (as entity_editor_headless.txt does)
+   dispatch "Ent.ListPick" to tE with 1
+   put ck("Shape, all objects: says to pick a kind", the text of field "Ent.ShapeNow" of tE contains "Pick a kind", true) & return after tLog
    dispatch "Ent.TabPick" to tE with "?"
    dispatch "Ent.TabPick" to tE with "Effects"
    put Entity.Spawn("Tree",0,0,100,"orange") into tNew

@@ -48,7 +48,8 @@ scene "east up the dais to the goal"              12 13 90  "119,65505" 105   "1
 scene "the yard wall stops the hero"              22 10 90  "119,65505" 60    "23,10|y 1|path|idle"
 scene "the tower wall stops the hero"             21 9 0    "119,65505" 150   "21,7|y 1|path|idle"
 scene "through the tower door"                    20 9 0    "119,65505" 110   "20,6|y 1|path"
-scene "the teleporter sends the hero to a cloud"  21 5 0    "119,65505" 30    "15,4|y 231|path"
+# 22 Dec 2026: was y 231; the cloud at 15,4 is green 10 = 255 + 10 = 265 hu since the green band (18 Nov, LIB_BIT 736d59d, CELLMAP_V2.md 3b); e13_headless.txt got this in 75f4628, this file not
+scene "the teleporter sends the hero to a cloud"  21 5 0    "119,65505" 30    "15,4|y 265|path"
 scene "off the cloud's edge: falls to the yard"   15 4 "180, true" "119,65505" 90 "15,7|y 7|"
 scene "the roofed maze hallway, out to the yard"  2 6 90    "119,65505" 290   "10,6|y 1|path"
 cat <<LC
