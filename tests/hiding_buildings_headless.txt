@@ -1,0 +1,120 @@
+-- hl-01: the building tool's shells are closed solids (Bld.Hull), so Hiding hides what is behind them.
+-- With Hiding off every building draws the same lines as before (the old tool from $OLD_BLD, when given).
+-- Run: OLD_BLD=<old v3d_buildings.livecodescript> python3 -I ~/projects/OXT-BEYOND/tests/oxt_headless.py --engine both ~/projects/LIB_EDITOR/tests/hiding_buildings_headless.txt
+local tSeen, tLine, tExtra, tP, tName, tNames, tB, tM, tOld, tBad, tNotClosed, tN, tId, tCube, tPts, tAll, tErr, tMode, tFront, tBack
+global gNoMouse, gMeshCache, gCullMode
+put true into gNoMouse
+put $HOME & "/projects/" into tP
+start using stack (tP & "xt3D_Raylib_Livecode_Bridge/testbench/vibe_engine_xt3d.livecodescript")
+create invisible stack "Play H"
+set the rect of stack "Play H" to "0,0,900,600"
+set the defaultStack to "Play H"
+try
+   Vibe.Begin "0,0,900,600"
+   Cull.SetDefault 0
+   put "warehouse_3,shop_9,home_6,bunker242,church1357,castle240,skyscraperA,hovel,potionshop,police_station,house02,gym2" into tNames
+   -- the old tool's pictures first (one tool loaded at a time: both are stack "v3d_buildings")
+   if $OLD_BLD is not empty then
+      start using stack $OLD_BLD
+      repeat for each item tName in tNames
+         put Bld.Make(tName) into tB
+         Mesh.Define "H.Old", tB["mesh"]
+         put Entity.Spawn("H.Old", 0, 300, 600, "white") into tId
+         Render.BeginFrame
+         put H.Segments(RenderMeshPoints("H.Old", tId)) into tOld[tName]
+         Entity.Kill tId
+      end repeat
+      stop using stack "v3d_buildings"
+      delete stack "v3d_buildings"
+   end if
+   start using stack (tP & "LIB_EDITOR/iGame3D_XT/Tools/v3d_buildings.livecodescript")
+   -- every name of both groups: a closed solid that can hide others
+   put Bld.Names("Buildings") & comma & Bld.Names("Houses") & comma & tNames into tAll
+   put 0 into tN
+   repeat for each item tName in tAll
+      put Bld.Make(tName) into tB
+      Mesh.Define "H.B", tB["mesh"]
+      get Mesh.Get("H.B")
+      Mesh.CullBuild "H.B"
+      put gMeshCache["H.B"] into tM
+      add 1 to tN
+      if tM["closed"] is not true or tM["ofCount"] < 1 then put tName & "(" & tB["roof"] & ") " after tNotClosed
+   end repeat
+   put ck("every building of both groups is a closed solid with hiding faces (" & tN & ")", tNotClosed, empty) & return after tLog
+   -- the same lines as before with Hiding off
+   if $OLD_BLD is not empty then
+      put empty into tBad
+      repeat for each item tName in tNames
+         put Bld.Make(tName) into tB
+         Mesh.Define "H.New", tB["mesh"]
+         put Entity.Spawn("H.New", 0, 300, 600, "white") into tId
+         Render.BeginFrame
+         if H.Segments(RenderMeshPoints("H.New", tId)) is not tOld[tName] then put tName & " " after tBad
+         Entity.Kill tId
+      end repeat
+      put ck("Hiding off: every building draws the same lines as the old tool", tBad, empty) & return after tLog
+   else
+      put "INFO no OLD_BLD: the same-picture check was skipped" & return after tLog
+   end if
+   -- a box behind a house: seen with Hiding off, gone with 2 and 3; the house's far side thinner with 1
+   put Bld.Make("house02") into tB
+   Mesh.Define "H.House", tB["mesh"]
+   Mesh.Define "H.Cube", Mesh.Box(20, 20, 20)
+   put Entity.Spawn("H.House", 0, 30, 400, "white") into tId
+   put Entity.Spawn("H.Cube", 0, 0, 150, "red") into tCube
+   repeat for each item tMode in "0,1,2,3"
+      put tMode into gCullMode
+      put empty into tPts
+      Render.BeginFrame
+      RenderMeshInto "H.House", tId, "house", tPts, true
+      RenderMeshInto "H.Cube", tCube, "cube", tPts, true
+      put the number of lines of tPts["house"] into tFront[tMode]
+      put H.Segments(tPts["house"]) into tSeen[tMode]
+      put the number of lines of tPts["cube"] into tBack[tMode]
+   end repeat
+   put 0 into gCullMode
+   put "INFO house points by mode 0-3: " & tFront[0] & "," & tFront[1] & "," & tFront[2] & "," & tFront[3] & "; the box behind: " & tBack[0] & "," & tBack[1] & "," & tBack[2] & "," & tBack[3] & return after tLog
+   put ck("the box behind the house: seen with Hiding off", tBack[0] > 0, true) & return after tLog
+   put ck("hidden whole with Hiding 2 and 3", tBack[2] & "," & tBack[3], "0,0") & return after tLog
+   put ck("back faces (1): the house draws fewer lines (its far walls' windows and floor lines go too)", tFront[1] < tFront[0] / 2, true) & return after tLog
+   put 0 into tExtra
+   repeat for each line tLine in tSeen[1]
+      if tLine is not among the lines of tSeen[0] then add 1 to tExtra
+   end repeat
+   put ck("and draws nothing that was not drawn before", tExtra, 0) & return after tLog
+catch tErr
+   put "FAIL threw" && line 1 to 4 of tErr after tLog
+end try
+return tLog
+--HANDLERS--
+-- the points drawn, each once, in order (the drawing order and joined strokes do not count)
+function H.Sorted pPts
+   local tSet, tOut
+   split pPts by cr as set
+   put the keys of pPts into tOut
+   sort lines of tOut
+   return tOut
+end H.Sorted
+-- the lines drawn as a set of segments "x,y|x,y" (each end order and the drawing order do not count): a stroke is
+-- consecutive points, strokes are split by an empty line
+function H.Segments pPts
+   local tLine, tPrev, tSet, tOut
+   put empty into tPrev
+   repeat for each line tLine in pPts
+      if tLine is empty then
+         put empty into tPrev
+         next repeat
+      end if
+      if tPrev is not empty then
+         if tPrev < tLine then
+            put true into tSet[tPrev & "|" & tLine]
+         else
+            put true into tSet[tLine & "|" & tPrev]
+         end if
+      end if
+      put tLine into tPrev
+   end repeat
+   put the keys of tSet into tOut
+   sort lines of tOut
+   return tOut
+end H.Segments

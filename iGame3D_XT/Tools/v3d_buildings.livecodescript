@@ -15,7 +15,8 @@ script "v3d_buildings"
 ## Every building has uDead's breakable doors and windows: separate parts with hit points
 ## (window 10, door 60, heavy door 120, roller door 150) on the two lowest storeys.
 ##
-##   Bld.Make(name)        -> array: ["mesh"] the shell, ["parts"] one line per breakable part
+##   Bld.Make(name)        -> array: ["mesh"] the shell (its lines, and since 21 Dec a closed hull
+##                            of faces along those same lines: Hiding needs faces, see Bld.Hull), ["parts"] one line per breakable part
 ##                            "kind|x|y|z|width|height|axis|hp|storey" (x,z from the footprint's
 ##                            centre, y = the part's foot, negative is up; axis x or z: the wall
 ##                            it sits in), ["kind"], ["roof"], ["w"], ["d"], ["h"], ["storeys"]
@@ -158,6 +159,7 @@ function Bld.Make pName
    Bld.Line tM, tW / 2, 0, tD / 2, tW / 2, tH, tD / 2
    Bld.Line tM, -tW / 2, 0, tD / 2, -tW / 2, tH, tD / 2
    Bld.RoofLines tM, tRoof, tW, tD, tH
+   Bld.Hull tM, tRoof, tW, tD, tH
    put empty into tB["parts"]
    -- doors on the front (the -z side), then the windows of every storey on all four walls
    put Bld.Doors(tB, tM, tKind, tW, tD) into tDoorX
@@ -362,6 +364,51 @@ on Bld.RoofLines @pM, pRoof, pW, pD, pH
    end switch
 end Bld.RoofLines
 
+-- hl-01 (21 Dec): the shell as a closed solid, so Hiding (gCullMode 1-3) can hide what is behind
+-- it, in both engines. Every side of these faces is a line the shell already draws (corners, the
+-- ground and top rings, the gable's slopes and ridge), so with Hiding off the picture is the same.
+-- Walls and the ground; on top a flat lid, or the gable's two slopes and two end triangles.
+on Bld.Hull @pM, pRoof, pW, pD, pH
+   local x1, x2, z1, z2, tRise
+   put -pW / 2 into x1
+   put pW / 2 into x2
+   put -pD / 2 into z1
+   put pD / 2 into z2
+   Bld.Face pM, x1, 0, z1, x2, 0, z1, x2, 0, z2, x1, 0, z2
+   Bld.Face pM, x1, 0, z1, x2, 0, z1, x2, pH, z1, x1, pH, z1
+   Bld.Face pM, x2, 0, z1, x2, 0, z2, x2, pH, z2, x2, pH, z1
+   Bld.Face pM, x2, 0, z2, x1, 0, z2, x1, pH, z2, x2, pH, z2
+   Bld.Face pM, x1, 0, z2, x1, 0, z1, x1, pH, z1, x1, pH, z2
+   if pRoof is "gable" or pRoof is "steeple" then
+      if pRoof is "gable" then
+         put min(pW, pD) * 0.35 into tRise
+      else
+         put min(pW, pD) * 0.4 into tRise
+      end if
+      Bld.Face pM, x1, pH, z1, x2, pH, z1, x2, pH + tRise, 0, x1, pH + tRise, 0
+      Bld.Face pM, x1, pH, z2, x2, pH, z2, x2, pH + tRise, 0, x1, pH + tRise, 0
+      Bld.Face pM, x1, pH, z1, x1, pH, z2, x1, pH + tRise, 0
+      Bld.Face pM, x2, pH, z1, x2, pH, z2, x2, pH + tRise, 0
+   else
+      Bld.Face pM, x1, pH, z1, x2, pH, z1, x2, pH, z2, x1, pH, z2
+   end if
+end Bld.Hull
+
+-- one face: x,y,z of each corner in turn (metres, y up)
+on Bld.Face @pM, pX1
+   local i, tFace
+   repeat with i = 2 to paramCount() step 3
+      if param(i + 2) is not a number then exit repeat
+      put Bld.Vertex(pM, param(i), param(i + 1), param(i + 2)) & space after tFace
+   end repeat
+   delete the last char of tFace
+   if pM["faces"] is empty then
+      put tFace into pM["faces"]
+   else
+      put cr & tFace after pM["faces"]
+   end if
+end Bld.Face
+
 -------------------------------------------------------------------- doors and windows (uDead's)
 
 -- a part lying in its wall (axis x: along x, axis z: along z), from its foot (y 0) up pH metres:
@@ -455,4 +502,11 @@ on Bld.Box @pM, pX1, pY1, pZ1, pX2, pY2, pZ2
    Bld.Line pM, pX2, pY1, pZ1, pX2, pY2, pZ1
    Bld.Line pM, pX2, pY1, pZ2, pX2, pY2, pZ2
    Bld.Line pM, pX1, pY1, pZ2, pX1, pY2, pZ2
+   -- and its six sides as faces (hl-01): a closed solid along the same twelve lines
+   Bld.Face pM, pX1, pY1, pZ1, pX2, pY1, pZ1, pX2, pY1, pZ2, pX1, pY1, pZ2
+   Bld.Face pM, pX1, pY2, pZ1, pX2, pY2, pZ1, pX2, pY2, pZ2, pX1, pY2, pZ2
+   Bld.Face pM, pX1, pY1, pZ1, pX2, pY1, pZ1, pX2, pY2, pZ1, pX1, pY2, pZ1
+   Bld.Face pM, pX2, pY1, pZ1, pX2, pY1, pZ2, pX2, pY2, pZ2, pX2, pY2, pZ1
+   Bld.Face pM, pX2, pY1, pZ2, pX1, pY1, pZ2, pX1, pY2, pZ2, pX2, pY2, pZ2
+   Bld.Face pM, pX1, pY1, pZ2, pX1, pY1, pZ1, pX1, pY2, pZ1, pX1, pY2, pZ2
 end Bld.Box
