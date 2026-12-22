@@ -21,7 +21,7 @@ try
          Mesh.Define "H.Old", tB["mesh"]
          put Entity.Spawn("H.Old", 0, 300, 600, "white") into tId
          Render.BeginFrame
-         put H.Sorted(RenderMeshPoints("H.Old", tId)) into tOld[tName]
+         put H.Segments(RenderMeshPoints("H.Old", tId)) into tOld[tName]
          Entity.Kill tId
       end repeat
       stop using stack "v3d_buildings"
@@ -49,7 +49,7 @@ try
          Mesh.Define "H.New", tB["mesh"]
          put Entity.Spawn("H.New", 0, 300, 600, "white") into tId
          Render.BeginFrame
-         if H.Sorted(RenderMeshPoints("H.New", tId)) is not tOld[tName] then put tName & " " after tBad
+         if H.Segments(RenderMeshPoints("H.New", tId)) is not tOld[tName] then put tName & " " after tBad
          Entity.Kill tId
       end repeat
       put ck("Hiding off: every building draws the same lines as the old tool", tBad, empty) & return after tLog
@@ -69,7 +69,7 @@ try
       RenderMeshInto "H.House", tId, "house", tPts, true
       RenderMeshInto "H.Cube", tCube, "cube", tPts, true
       put the number of lines of tPts["house"] into tFront[tMode]
-      put H.Sorted(tPts["house"]) into tSeen[tMode]
+      put H.Segments(tPts["house"]) into tSeen[tMode]
       put the number of lines of tPts["cube"] into tBack[tMode]
    end repeat
    put 0 into gCullMode
@@ -95,3 +95,26 @@ function H.Sorted pPts
    sort lines of tOut
    return tOut
 end H.Sorted
+-- the lines drawn as a set of segments "x,y|x,y" (each end order and the drawing order do not count): a stroke is
+-- consecutive points, strokes are split by an empty line
+function H.Segments pPts
+   local tLine, tPrev, tSet, tOut
+   put empty into tPrev
+   repeat for each line tLine in pPts
+      if tLine is empty then
+         put empty into tPrev
+         next repeat
+      end if
+      if tPrev is not empty then
+         if tPrev < tLine then
+            put true into tSet[tPrev & "|" & tLine]
+         else
+            put true into tSet[tLine & "|" & tPrev]
+         end if
+      end if
+      put tLine into tPrev
+   end repeat
+   put the keys of tSet into tOut
+   sort lines of tOut
+   return tOut
+end H.Segments
