@@ -145,6 +145,11 @@ function Mesh.Merge pA, pB
    return pA
 end Mesh.Merge
 
+-- the drawing scripts are not read here
+function Mesh.Drawn pKind, pW, pH, pD
+   return Mesh.New()
+end Mesh.Drawn
+
 function MeshBox
    return Mesh.New()
 end MeshBox
@@ -357,6 +362,11 @@ function Scene.Objects pMesh
    return tOut
 end Scene.Objects
 
+-- nothing is drawn here, so nothing is under a point
+function Scene.ObjectsAt pX, pY
+   return empty
+end Scene.ObjectsAt
+
 on Entity.SetMesh pId, pMesh
    local tLine, tOut, tFound
    if not Mesh.Has(pMesh) then return "Entity.SetMesh: no mesh" && pMesh
@@ -399,6 +409,101 @@ function Entity.Get pId, pProp
    if pProp is not among the items of "hp,ttl,radius,mesh,group,color" then return empty
    return gObjectTransforms[pId][pProp]
 end Entity.Get
+
+-- shapes (19 Dec 2026): remembered as written, nothing drawn, nothing checked
+on Entity.SetShape pWho, pShape
+   global gEntityShape
+   if pShape is empty then
+      delete variable gEntityShape[pWho]
+   else
+      put pShape into gEntityShape[pWho]
+   end if
+   return empty
+end Entity.SetShape
+
+function Entity.GetShape pWho
+   global gEntityShape
+   return gEntityShape[pWho]
+end Entity.GetShape
+
+on Entity.ClearShape pWho
+   global gEntityShape
+   if pWho is empty then
+      put empty into gEntityShape
+   else
+      delete variable gEntityShape[pWho]
+   end if
+   return empty
+end Entity.ClearShape
+
+-- effects (18 Dec 2026): remembered as written, nothing drawn, no settings checked
+on Entity.SetEffect pWho, pEffect, pSettings
+   global gEntityFx
+   if pSettings is empty then
+      delete variable gEntityFx[pWho][pEffect]
+   else
+      put pSettings into gEntityFx[pWho][pEffect]
+   end if
+   return empty
+end Entity.SetEffect
+
+function Entity.GetEffect pWho, pEffect
+   global gEntityFx
+   return gEntityFx[pWho][pEffect]
+end Entity.GetEffect
+
+function Entity.ShownEffect pWho, pEffect
+   global gEntityFx
+   local tText
+   put gEntityFx[pWho][pEffect] into tText
+   if tText is empty and Scene.Has(pWho) then put gEntityFx["kind:" & gObjectTransforms[pWho]["mesh"]][pEffect] into tText
+   if tText is empty and (Scene.Has(pWho) or pWho begins with "kind:") then put gEntityFx["all"][pEffect] into tText
+   if tText is "off" then return empty
+   return tText
+end Entity.ShownEffect
+
+on Entity.ClearEffects pWho
+   global gEntityFx
+   if pWho is empty then
+      put empty into gEntityFx
+   else
+      delete variable gEntityFx[pWho]
+   end if
+end Entity.ClearEffects
+
+-- the drawn graphic's properties (18 Dec 2026): remembered as written, nothing drawn, nothing checked
+on Entity.SetGraphic pWho, pProp, pValue
+   global gEntityGfx
+   if pValue is empty then
+      delete variable gEntityGfx[pWho][pProp]
+   else
+      put pValue into gEntityGfx[pWho][pProp]
+   end if
+   return empty
+end Entity.SetGraphic
+
+function Entity.GetGraphic pWho, pProp
+   global gEntityGfx
+   return gEntityGfx[pWho][pProp]
+end Entity.GetGraphic
+
+function Entity.ShownGraphic pWho, pProp
+   global gEntityGfx
+   local tV
+   put gEntityGfx[pWho][pProp] into tV
+   if tV is empty and Scene.Has(pWho) then put gEntityGfx["kind:" & gObjectTransforms[pWho]["mesh"]][pProp] into tV
+   if tV is empty and (Scene.Has(pWho) or pWho begins with "kind:") then put gEntityGfx["all"][pProp] into tV
+   return tV
+end Entity.ShownGraphic
+
+on Entity.ClearGraphic pWho
+   global gEntityGfx
+   if pWho is empty then
+      put empty into gEntityGfx
+   else
+      delete variable gEntityGfx[pWho]
+   end if
+end Entity.ClearGraphic
 
 function Mesh.Has pName
    if pName is empty then return false
