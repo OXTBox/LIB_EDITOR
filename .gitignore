@@ -1,2 +1,4 @@
 maps/*_e[0-9][0-9].cellmap
 tests/_out_*/
+# the 2008 engine's help pages: kept on the owner's PC, not published (owner, 23 Dec 2026)
+iGame3D_XT/Help_2008/

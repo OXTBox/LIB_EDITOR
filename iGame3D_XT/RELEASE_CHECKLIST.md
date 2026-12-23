@@ -207,7 +207,7 @@ only the owner's to state, the cell says so; nobody else fills it in.
 | Aquarius character set | `Data/Text/Aquarius.pbm` (16.7 KB) and the same bitmap inside the editor script | | the owner's 2008 converter script (glyphs 1-255), glyph 0 from LIB_BIT's font | **owner to state the origin of the glyph shapes** (step A5) |
 | Levels | `Data/Levels/aquarius`, `example_corner`, `showcase`, `streets` (`load_script.xtalk` each) | | ours (2026) | ours, GPL v3 |
 | Level commands | `Data/Scripts/LEVEL_API.txt`, `Data/README.txt` | | ours (2026) | ours |
-| 2008 Help | `Help_2008/`: 17 files (html and txt; no pictures) | 480 KB | the iGame3D team's 2008 help, brought back from the earlier edition | **owner to state** (step A4) |
+| 2008 Help | `Help_2008/`: 17 files (html and txt; no pictures) | 480 KB | the iGame3D team's 2008 help, on the owner's PC only | **not published** (owner, 23 Dec 2026: ignored by git) |
 | The program | `iGame3D XT.exe` and what the build puts beside it | about 16 MB | built with OXT-Beyond | GPL v3, with the engine's own notice files (step B2) |
 | Engine scripts | the three scripts the Library loads to play a title (`vibe_engine_xt3d`, `game_player`, `GameNotes`) | 336 KB | ours | ours, GPL v3 |
 | Motion clips | none in XT alone | 0 | | Animazoo and Carnegie Mellon credited if any are added (step A6) |
