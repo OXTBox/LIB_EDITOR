@@ -201,6 +201,7 @@ try
    set the defaultStack to "GAME_Browser"
    dispatch "GB.Refresh" to stack "GAME_Browser"
    get the text of field "Games_List" of stack "GAME_Browser"
+   get line 1 to lineOffset("--- TOOLS ---", it) - 1 of it      -- the tools come under the saved games (it-01, 23 Dec 2026)
    put ck("the saved games under the games", line -2 to -1 of it & "/" & ("BatDuel" is among the lines of it), "My_Duel" & return & "Second__One_/true") & return after tLog
    dispatch "GB.Clicked" to stack "GAME_Browser" with the number of lines of it - 1
    put ck("a click on one: made from Bat Duel", the text of field "LLMNote" of stack "GAME_Browser" contains "saved from BatDuel", true) after tLog
