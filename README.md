@@ -4,7 +4,7 @@ Tools for changing a game while it runs, first the Entity Editor (glow, colour a
 
 <!-- PICTURE SLOT: the Entity Editor beside Rock Field, one rock glowing -->
 
-**You need:** Windows, and the four parts that play a game in the same folder as this repo: [LIB_GAMES](https://github.com/OXTBox/LIB_GAMES), [LIB_DEV](https://github.com/OXTBox/LIB_DEV), [LIB_SCREENS](https://github.com/OXTBox/LIB_SCREENS) and [raylib-xtalk](https://github.com/OXTBox/raylib-xtalk) (saved as `xt3D_Raylib_Livecode_Bridge`). Also [LIB_CONFIG](https://github.com/OXTBox/LIB_CONFIG), to keep what you change.
+**You need:** Windows, and the five parts that play a game in the same folder as this repo: [LIB_GAMES](https://github.com/OXTBox/LIB_GAMES), [LIB_DEV](https://github.com/OXTBox/LIB_DEV), [LIB_SCREENS](https://github.com/OXTBox/LIB_SCREENS), [LIB_GIF](https://github.com/OXTBox/LIB_GIF) and [raylib-xtalk](https://github.com/OXTBox/raylib-xtalk) (saved as `xt3D_Raylib_Livecode_Bridge`). Also [LIB_CONFIG](https://github.com/OXTBox/LIB_CONFIG), to keep what you change.
 
 **Start it:**
 
@@ -14,7 +14,7 @@ Tools for changing a game while it runs, first the Entity Editor (glow, colour a
    git clone https://github.com/OXTBox/LIB_EDITOR
    git clone https://github.com/OXTBox/LIB_CONFIG
    ```
-2. Start `RockField.exe` (your renamed copy of `GameList.exe`). Windows warns that the program is not signed: choose **More info**, then **Run anyway**.
+2. Double-click `GameList.exe` in `LIB_SCREENS/games` and pick Rock Field. Windows warns that the program is not signed: choose **More info**, then **Run anyway**.
 3. Click **...** at the top right, choose **Entities...**, pick an object and move a slider. The window shows the script line that does the same, ready to copy.
 
 **Developers**
